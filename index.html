@@ -64,6 +64,11 @@ tr:hover td{background:#ffffff0a}
 .opt{padding:10px 14px;font-size:15px;background:#0a1230;color:var(--mu);box-shadow:none;border:1px solid var(--bd)}.opt.on{background:linear-gradient(135deg,#4f7cff,#2f56e0);color:#fff;border-color:transparent}
 .qty{font-size:24px;padding:0 14px}
 #iv{position:fixed;inset:0;z-index:20;background:#000c;display:grid;place-items:center;animation:fade .2s}#iv img{max-width:94vw;max-height:90vh;border-radius:12px}
+.spin{display:flex;align-items:center;gap:4px;background:#08102a;border:1px solid var(--bd);border-radius:14px;padding:4px 10px;margin:6px 0;width:fit-content}
+.scol{display:flex;flex-direction:column;align-items:center;min-width:66px}.scol button{font-size:15px;padding:5px 22px}.scol b{font-size:32px;line-height:1.1;font-variant-numeric:tabular-nums}.spin .sep{font-size:30px;font-weight:700;color:var(--mu)}
+.man{display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 4px;color:#fff;opacity:.55;border:2px solid transparent}.man b{font-size:15px}.man small{opacity:.9}
+.man.azul{background:linear-gradient(135deg,#2563eb,#1d4ed8)}.man.rojo{background:linear-gradient(135deg,#ef4444,#b91c1c)}.man.verde{background:linear-gradient(135deg,#22c55e,#15803d)}
+.man.on{opacity:1;border-color:#fff;transform:scale(1.04);box-shadow:0 8px 22px #0008}
 </style></head>
 <body><div id="app"></div><div id="toast"></div>
 <script>
@@ -104,10 +109,11 @@ $('#gi').onclick=ing;$('#pin').onkeydown=e=>{if(e.key==='Enter')ing()}}
 const hm=d=>d?new Date(d).toLocaleTimeString('es-CO',{hour:'numeric',minute:'2-digit'}):'en curso';
 const fdia=k=>new Date(k+'T12:00').toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'short'});
 const selC=id=>{SC=id;render()};
-const pick=(id,v)=>`<div class=chips id=pk_${id}>${Array.from({length:18},(_,i)=>i+5).map(h=>`<button type=button class="chip ${pad(h)+':00'===v?'on':''}" data-v="${pad(h)}:00">${h%12||12} ${h>=12?'pm':'am'}</button>`).join('')}</div><input type=time id=ti_${id} value="${v}">`.replace('<div class=chips','<div class=chips data-v="'+v+'"');
-const mark=id=>document.querySelectorAll('#pk_'+id+' .chip').forEach(c=>c.classList.toggle('on',c.dataset.v===PK[id]));
-document.addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;const id=c.parentElement.id.slice(3);PK[id]=c.dataset.v;$('#ti_'+id).value=c.dataset.v;mark(id)});
-document.addEventListener('input',e=>{const t=e.target;if(t.id&&t.id.startsWith('ti_')){const id=t.id.slice(3);PK[id]=t.value;mark(id)}});
+const sp2=(id,p,d)=>{let[h,mi]=PK[id].split(':').map(Number);
+if(p==='h')h=(h+d+24)%24;else if(p==='m'){mi=d>0?(Math.floor(mi/5)+1)*5:(Math.ceil(mi/5)-1)*5;mi=(mi+60)%60}else h=(h+12)%24;
+PK[id]=pad(h)+':'+pad(mi);$('#sh_'+id).textContent=h%12||12;$('#sm_'+id).textContent=pad(mi);$('#sa_'+id).textContent=h>=12?'PM':'AM'};
+const pick=(id,v)=>{PK[id]=v;const[h,mi]=v.split(':').map(Number),c=(q,t)=>`<div class=scol data-id=${id} data-p=${q}><button type=button class=g onclick="sp2('${id}','${q}',1)">▲</button><b id=s${q}_${id}>${t}</b><button type=button class=g onclick="sp2('${id}','${q}',-1)">▼</button></div>`;return `<div class=spin>${c('h',h%12||12)}<span class=sep>:</span>${c('m',pad(mi))}${c('a',h>=12?'PM':'AM')}</div>`};
+document.addEventListener('wheel',e=>{const c=e.target.closest&&e.target.closest('.scol');if(!c)return;e.preventDefault();sp2(c.dataset.id,c.dataset.p,e.deltaY<0?1:-1)},{passive:false});
 const dia=(h,r,adm)=>{const D={},o=k=>D[k]||(D[k]={h:[],r:[]});h.forEach(x=>o(dv(new Date(x.entrada))).h.push(x));r.forEach(x=>o(dv(new Date(x.realizado_en))).r.push(x));
 return Object.keys(D).sort().reverse().map(k=>{const v=D[k],c=sum(v.h,'costo')+sum(v.r,'precio');return `<div class=card><div class=row><b>${fdia(k)}</b><b>${fh(sum(v.h))}${adm?' · '+money(c):''}</b></div>${v.h.map(x=>`<div class=mu>⏱️ ${hm(x.entrada)} → ${hm(x.salida)}${x.salida?' · '+fh(x.horas):''}${adm&&x.festivas>0?' · 🎉 festivo':''}</div>`).join('')}${v.r.map(x=>`<div>🧪 ${esc(x.tarea)}${x.lectura!=null?': '+x.lectura+(x.unidad?' '+x.unidad:''):''}${adm?' · '+money(x.precio):''}</div>`).join('')}</div>`}).join('')||'<p class=mu>Sin registros en este periodo.</p>'};
 async function inicio(m){const adm=S.rol==='admin',B=(k,i,t)=>`<button class=xl onclick="go('${k}')">${i} ${t}</button>`;
@@ -146,6 +152,7 @@ let CART={},EXTRA=[],PHOTO=null,MET='efectivo',PR=[];
 const mdot={azul:'🔵',rojo:'🔴',verde:'🟢'};
 const vtot=()=>PR.reduce((s,p)=>s+p.precio*(CART[p.id]||0),0)+EXTRA.reduce((s,x)=>s+x.precio*x.cantidad,0);
 const vdraw=()=>{PR.forEach(p=>{const e=$('#q_'+p.id);if(e)e.textContent=CART[p.id]||0});$('#vt').textContent=money(vtot());$('#vx').innerHTML=EXTRA.map((x,i)=>`<div class=row><span>${esc(x.nombre)} ×${x.cantidad} · ${money(x.precio*x.cantidad)}</span><button class=g onclick="xdel(${i})">✕</button></div>`).join('')};
+const selE=id=>{if(id in CART)delete CART[id];else CART[id]=1;const on=id in CART,q=$('#qe_'+id);$('#mb_'+id).classList.toggle('on',on);$('#me_'+id).style.display=on?'flex':'none';if(on){q.value=1;q.focus();q.select()}vdraw()},setQ=(id,v)=>{CART[id]=Math.max(0,parseInt(v)||0);vdraw()};
 const chg=(id,d)=>{CART[id]=Math.max(0,(CART[id]||0)+d);vdraw()},xdel=i=>{EXTRA.splice(i,1);vdraw()};
 const setM=k=>{MET=k;document.querySelectorAll('.opt').forEach(b=>b.classList.toggle('on',b.dataset.k===k));$('#vtr').style.display=k==='transferencia'?'':'none'};
 const addX=()=>{const n=$('#xn').value.trim(),v=$('#xp').value,c=Math.max(1,parseInt($('#xc').value)||1);if(!n||v===''||+v<0)return toast('Escribe el nombre y el precio',1);EXTRA.push({nombre:n,precio:+v,cantidad:c});$('#xn').value=$('#xp').value='';$('#xc').value=1;vdraw()};
@@ -154,7 +161,9 @@ const verImg=id=>run(async()=>{const u=await rpc('venta_comprobante',{p_token:S.
 const quitarP=id=>confirm('¿Quitar este producto de la lista?')&&run(async()=>{await rpc('admin_quitar_producto',{p_token:S.token,p_id:id});render()});
 async function ventas(m){const adm=S.rol==='admin',[pr,v]=await Promise.all([rpc('productos_listar',{p_token:S.token}),rpc('ventas_listar',{p_token:S.token,...range(per)})]);PR=pr;
 const tot=sum(v,'total'),ef=sum(v.filter(x=>x.metodo==='efectivo'),'total'),mn={};v.forEach(x=>x.items.forEach(i=>{if(i.manilla)mn[i.manilla]=(mn[i.manilla]||0)+i.cantidad}));
-m.innerHTML=`<details class=card open><summary>➕ Nueva venta</summary>${PR.map(p=>`<div class=row style="padding:8px 0;border-bottom:1px solid var(--bd)"><span>${p.manilla?mdot[p.manilla]+' ':''}<b>${esc(p.nombre)}</b><div class=mu>${money(p.precio)}</div></span><span><button class="g qty" onclick="chg(${p.id},-1)">−</button><b id=q_${p.id} style="display:inline-block;min-width:26px;text-align:center">0</b><button class="g qty" onclick="chg(${p.id},1)">＋</button></span></div>`).join('')}
+m.innerHTML=`<details class=card open><summary>➕ Nueva venta</summary><div class=grid3 style="margin:8px 0">${PR.filter(p=>p.manilla).map(p=>`<button type=button id=mb_${p.id} class="man ${p.manilla}${p.id in CART?' on':''}" onclick="selE(${p.id})"><span>${mdot[p.manilla]}</span><b>${esc(p.nombre.replace(/^Entrada\s+/i,''))}</b><small>${money(p.precio)}</small></button>`).join('')}</div>
+${PR.filter(p=>p.manilla).map(p=>`<div class=row id=me_${p.id} style="display:${p.id in CART?'flex':'none'};padding:4px 0"><span>${mdot[p.manilla]} Cantidad: ${esc(p.nombre.replace(/^Entrada\s+/i,'').toLowerCase())}</span><input id=qe_${p.id} type=number min=0 inputmode=numeric style="width:90px" value="${CART[p.id]??1}" oninput="setQ(${p.id},this.value)"></div>`).join('')}
+${PR.filter(p=>!p.manilla).map(p=>`<div class=row style="padding:8px 0;border-bottom:1px solid var(--bd)"><span>${p.manilla?mdot[p.manilla]+' ':''}<b>${esc(p.nombre)}</b><div class=mu>${money(p.precio)}</div></span><span><button class="g qty" onclick="chg(${p.id},-1)">−</button><b id=q_${p.id} style="display:inline-block;min-width:26px;text-align:center">0</b><button class="g qty" onclick="chg(${p.id},1)">＋</button></span></div>`).join('')}
 <details style="margin:10px 0"><summary class=mu>Otro ítem (bloqueador, vestido de baño…)</summary><div class=row><label>Nombre<input id=xn></label><label>Precio<input id=xp type=number min=0 inputmode=decimal></label><label style="max-width:80px">Cant.<input id=xc type=number min=1 value=1></label></div><button class=g onclick="addX()">＋ Agregar ítem</button></details><div id=vx></div>
 <div class=chips style="margin-top:10px"><button type=button class="opt on" data-k=efectivo onclick="setM('efectivo')">💵 Efectivo</button><button type=button class=opt data-k=transferencia onclick="setM('transferencia')">📲 Transferencia</button></div>
 <div id=vtr style="display:none"><label>Referencia o número de la transferencia<input id=vr></label><label>Foto del comprobante<input id=vf type=file accept="image/*"></label><div id=vp></div></div>
