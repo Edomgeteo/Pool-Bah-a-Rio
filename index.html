@@ -1541,7 +1541,7 @@ ${pers()}${r.map((x) => `<div class=card><div class=row><b>${esc(x.tarea)}${x.le
         EXTRA = [];
         PHOTO = null;
         CUBACK = false;
-        if (MET === "cuenta") MET = "efectivo";
+        MET = "efectivo";
         go("ventas");
       };
       const addX = () => {
@@ -1579,12 +1579,9 @@ ${pers()}${r.map((x) => `<div class=card><div class=row><b>${esc(x.tarea)}${x.le
           r.onerror = no;
           r.readAsDataURL(f);
         });
-      const verImg = (id) =>
+      const verImg = (id, fn = "venta_comprobante") =>
         run(async () => {
-          const u = await rpc("venta_comprobante", {
-            p_token: S.token,
-            p_id: id,
-          });
+          const u = await rpc(fn, { p_token: S.token, p_id: id });
           if (!u) throw new Error("No hay comprobante");
           const o = document.createElement("div"),
             im = new Image();
@@ -1800,7 +1797,7 @@ ${
 <div class=row><label>Teléfono<input id=etl type=tel maxlength=30 value="${esc(e.telefono || "")}"></label><label>Personas<input id=ep type=number min=0 inputmode=numeric value="${e.personas ?? ""}"></label></div>
 <div class=mu id=efin style="margin-top:4px"></div>
 <div class=row><label>Alquiler<input id=eb type=number min=0 inputmode=numeric value="${e.valor_base ?? ""}"></label><label>Valor por persona<input id=evp type=number min=0 inputmode=numeric value="${e.valor_persona ?? ""}"></label></div>
-<label>Abono recibido<input id=ea type=number min=0 inputmode=numeric value="${e.abono ?? ""}"></label>
+<label>Abono recibido<input id=ea type=number min=0 inputmode=numeric value="${e.abono ?? ""}"></label><div class=mu style="margin-top:6px">Forma de pago del abono</div><div class=chips style="margin-top:6px"><button type=button class="opt on" data-k=efectivo onclick="setM('efectivo')">💵 Efectivo</button><button type=button class=opt data-k=transferencia onclick="setM('transferencia')">📲 Transferencia</button></div><div id=vtr style="display:none"><label>Referencia o número de la transferencia<input id=vr maxlength=60 value="${esc(e.abono_referencia || "")}"></label><div class=mu style="margin-top:8px">Foto del comprobante${e.tiene_comprobante ? " (ya tiene una; toma otra solo si quieres cambiarla)" : ""}</div><div class=grid style="margin-top:6px"><label class=fbt>📷 Tomar foto<input id=vf type=file accept="image/*" capture=environment hidden></label><label class=fbt>🖼️ Galería<input id=vf2 type=file accept="image/*" hidden></label></div><div id=vp></div></div>
 <label>Notas (decoración, menú, horario…)<textarea id=en rows=2 maxlength=500>${esc(e.notas || "")}</textarea></label>
 <div class=row style="margin-top:8px"><b>Total</b><b class=nm id=etot style="margin:0">$ 0</b></div><div class=mu id=esal style="text-align:right"></div>
 <button class=xl id=eg>${EVE ? "Guardar cambios" : "Guardar evento"}</button>${EVE ? `<button class="g wide" onclick="EVE=null;render()">Cancelar</button>` : ""}</details>
@@ -1820,7 +1817,7 @@ ${
 ${e.personas ? `<div class=mu>👥 ${e.personas} personas</div>` : ""}${e.telefono ? `<div class=mu>📞 <a href="tel:${esc(e.telefono)}" style="color:#8fb0ff">${esc(e.telefono)}</a></div>` : ""}${e.notas ? `<div class=mu style="white-space:pre-wrap">📝 ${esc(e.notas)}</div>` : ""}
 ${
   adm
-    ? `<table class=vt style="margin-top:6px"><tbody><tr><td>Alquiler</td><td></td><td>${money(e.valor_base)}</td></tr><tr><td>${e.personas} × ${money(e.valor_persona)}</td><td></td><td>${money(e.valor_persona * e.personas)}</td></tr><tr><td><b>Total</b></td><td></td><td><b>${money(e.total)}</b></td></tr><tr><td>Abono</td><td></td><td>${money(e.abono)}</td></tr></tbody><tfoot><tr><td><b>Saldo por cobrar</b></td><td></td><td><b>${money(e.total - e.abono)}</b></td></tr></tfoot></table>
+    ? `<table class=vt style="margin-top:6px"><tbody><tr><td>Alquiler</td><td></td><td>${money(e.valor_base)}</td></tr><tr><td>${e.personas} × ${money(e.valor_persona)}</td><td></td><td>${money(e.valor_persona * e.personas)}</td></tr><tr><td><b>Total</b></td><td></td><td><b>${money(e.total)}</b></td></tr><tr><td>Abono ${e.abono > 0 ? (e.abono_metodo === "transferencia" ? "📲" : "💵") : ""}${e.abono_referencia ? `<div class=mu>Ref ${esc(e.abono_referencia)}</div>` : ""}</td><td></td><td>${money(e.abono)}${e.tiene_comprobante ? `<br><button class=g onclick="verImg('${e.id}','evento_comprobante')">🧾</button>` : ""}</td></tr></tbody><tfoot><tr><td><b>Saldo por cobrar</b></td><td></td><td><b>${money(e.total - e.abono)}</b></td></tr></tfoot></table>
 <div class=row style="margin-top:6px"><button class=g onclick="evEd('${e.id}')">✏️ Editar</button><button class=g onclick="evDel('${e.id}')">🗑️ Eliminar</button></div>`
     : ""
 }</div>`,
@@ -1828,6 +1825,20 @@ ${
   `<p class=mu>${EVV === "prox" ? "No hay eventos próximos." : "No hay eventos en los últimos 4 meses."}</p>`
 }`;
         if (!adm) return;
+        MET = e.abono_metodo === "transferencia" ? "transferencia" : "efectivo";
+        PHOTO = null;
+        setM(MET);
+        fotoIn(async (x) => {
+          const f = x.target.files[0];
+          if (!f) return;
+          try {
+            PHOTO = await comp(f);
+            $("#vp").innerHTML =
+              `<img src="${PHOTO}" style="max-width:120px;border-radius:10px;margin-top:6px">`;
+          } catch (y) {
+            toast("No se pudo leer la foto", 1);
+          }
+        });
         const calc = () => {
           const f = $("#ef").value,
             p = +$("#ep").value || 0,
@@ -1860,7 +1871,17 @@ ${
             if (!$("#ef").value) return toast("Elige la fecha del evento", 1);
             if (!$("#ec").value.trim())
               return toast("Escribe el cliente o el nombre del evento", 1);
-            await rpc("admin_guardar_evento", {
+            const tr = MET === "transferencia",
+              ref = tr ? $("#vr").value.trim() : "";
+            if (
+              tr &&
+              (+$("#ea").value || 0) > 0 &&
+              !ref &&
+              !PHOTO &&
+              !(EVE && EVE.tiene_comprobante)
+            )
+              return toast(ERR.falta_comprobante, 1);
+            const A = {
               p_token: S.token,
               p_id: EVE ? EVE.id : null,
               p_fecha: $("#ef").value,
@@ -1873,7 +1894,28 @@ ${
               p_valor_persona: +$("#evp").value || 0,
               p_abono: +$("#ea").value || 0,
               p_notas: $("#en").value,
-            });
+            };
+            try {
+              await rpc("admin_guardar_evento", {
+                ...A,
+                p_abono_metodo: MET,
+                p_abono_referencia: ref,
+                p_abono_comprobante: tr ? PHOTO : null,
+              });
+            } catch (x) {
+              if (!/Could not find/i.test(x.message)) throw x;
+              await rpc("admin_guardar_evento", A);
+              toast(
+                "Evento guardado. Para guardar la forma de pago del abono falta ejecutar piscina_migracion_eventos_pago.sql",
+                1,
+              );
+              PHOTO = null;
+              MET = "efectivo";
+              EVE = null;
+              return render();
+            }
+            PHOTO = null;
+            MET = "efectivo";
             toast("Evento guardado");
             EVE = null;
             render();
