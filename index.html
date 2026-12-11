@@ -538,9 +538,9 @@
         width: 100%;
         padding: 16px 18px;
         color: #fff;
-        opacity: 0.55;
         border: 2px solid transparent;
         text-align: left;
+        box-shadow: 0 6px 18px #0006;
       }
       .man span {
         font-size: 24px;
@@ -682,6 +682,47 @@
       .mq:empty {
         display: none;
       }
+      textarea {
+        width: 100%;
+        padding: 10px;
+        margin-top: 4px;
+        font-size: 16px;
+        border: 1px solid var(--bd);
+        border-radius: 10px;
+        background: #08102a;
+        color: var(--tx);
+        font-family: inherit;
+        resize: vertical;
+      }
+      .b2 small {
+        display: block;
+        font-size: 13px;
+        font-weight: 500;
+        opacity: 0.85;
+        margin-top: 3px;
+      }
+      .bdg {
+        display: inline-block;
+        font-size: 13px;
+        font-weight: 700;
+        background: #ffd166;
+        color: #3a2a00;
+        border-radius: 99px;
+        padding: 2px 10px;
+        margin-left: 6px;
+        vertical-align: middle;
+      }
+      .aviso {
+        border-color: #7a5b12;
+        background: linear-gradient(160deg, #2a2208, #121022);
+        margin-bottom: 4px;
+      }
+      .grid3 .tile {
+        padding: 12px 10px;
+      }
+      .grid3 .tile b {
+        font-size: 15px;
+      }
       .lgo {
         display: block;
         width: 96px;
@@ -716,10 +757,11 @@
         font-size: 12px;
       }
       .man.on {
-        opacity: 1;
         border-color: #fff;
-        transform: scale(1.04);
-        box-shadow: 0 8px 22px #0008;
+        transform: scale(1.03);
+        box-shadow:
+          0 0 0 3px #ffffff55,
+          0 8px 22px #0008;
       }
     </style>
   </head>
@@ -760,6 +802,7 @@
         precio_invalido: "El precio no puede ser negativo",
         cuenta_cerrada: "Esa cuenta ya fue cobrada o cerrada",
         cuenta_repetida: "Ya hay una cuenta abierta con ese nombre",
+        valor_invalido: "Revisa los valores: no pueden ser negativos",
       };
       const $ = (s) => document.querySelector(s),
         esc = (s) =>
@@ -918,7 +961,7 @@
       function shell() {
         const T = tabs();
         $("#app").innerHTML =
-          `<header><button class=g id=bk hidden onclick="history.back()" aria-label="Atrás">‹</button><div class=av>${esc(S.nombre[0])}</div><div>${S.rol === "admin" ? `<b>Administrador</b>${S.nombre && S.nombre !== "Administrador" ? `<div class=mu>${esc(S.nombre)}</div>` : ""}` : `<b>${esc(S.nombre)}</b><div class=mu>Trabajador</div>`}</div><button class=g id=hb onclick="menu()" aria-label="Menú">☰</button></header><main id=m></main><nav style="--n:${T.length};--i:${T.findIndex((x) => x[0] === tab)}"><i></i>${T.map(([k, i, l]) => `<button data-k=${k} class="${tab === k ? "on" : ""}" onclick="go('${k}')">${i}<span>${l}</span></button>`).join("")}</nav><div id=mn hidden onclick="menu()"><div class=panel onclick="event.stopPropagation()"><div class=mu style="padding:8px 12px">${esc(S.nombre)} · ${S.rol === "admin" ? "Administrador" : "Trabajador"}</div>${S.rol === "admin" ? `<button onclick="ir('equipo')">👥 Colaboradores</button><button onclick="ir('costos')">💲 Costos y precios</button><button onclick="ir('productos')">🏷️ Productos y precios</button>` : ""}<button onclick="ir('perfil')">🔑 Cambiar mi PIN</button><button onclick="menu();out()">🚪 Salir</button></div></div>`;
+          `<header><button class=g id=bk hidden onclick="history.back()" aria-label="Atrás">‹</button><div class=av>${esc(S.nombre[0])}</div><div>${S.rol === "admin" ? `<b>Administrador</b>${S.nombre && S.nombre !== "Administrador" ? `<div class=mu>${esc(S.nombre)}</div>` : ""}` : `<b>${esc(S.nombre)}</b><div class=mu>Trabajador</div>`}</div><button class=g id=hb onclick="menu()" aria-label="Menú">☰</button></header><main id=m></main><nav style="--n:${T.length};--i:${T.findIndex((x) => x[0] === tab)}"><i></i>${T.map(([k, i, l]) => `<button data-k=${k} class="${tab === k ? "on" : ""}" onclick="go('${k}')">${i}<span>${l}</span></button>`).join("")}</nav><div id=mn hidden onclick="menu()"><div class=panel onclick="event.stopPropagation()"><div class=mu style="padding:8px 12px">${esc(S.nombre)} · ${S.rol === "admin" ? "Administrador" : "Trabajador"}</div>${S.rol === "admin" ? `<button onclick="ir('equipo')">👥 Colaboradores</button><button onclick="ir('costos')">💲 Costos y precios</button><button onclick="ir('productos')">🏷️ Productos y precios</button><button onclick="ir('eventos')">🎉 Eventos</button><button onclick="ir('gastos')">💸 Gastos</button><button onclick="ir('informes')">📄 Informes</button>` : ""}<button onclick="ir('perfil')">🔑 Cambiar mi PIN</button><button onclick="menu();out()">🚪 Salir</button></div></div>`;
       }
       const menu = () => {
           const e = $("#mn");
@@ -948,8 +991,12 @@
             perfil,
             horas,
             mant,
+            vmenu,
             ventas,
             cuentas,
+            eventos,
+            gastos,
+            informes,
             productos,
             costos,
             equipo,
@@ -1132,13 +1179,15 @@
           B = (k, i, t) =>
             `<button class=xl onclick="go('${k}')">${i} ${t}</button>`,
           VB = `<div class=sec>💰 Ventas</div><div class=grid style="margin-top:8px"><button class=tile onclick="irV('manillas')"><b>🎟️ Ingresos</b><span class=mu>Manillas</span></button><button class=tile onclick="irV('bebidas')"><b>🍺 Licores</b><span class=mu>Cervezas, licores y micheladas</span></button></div><button class="tile wide" onclick="go('cuentas')"><b>🧾 Cuentas abiertas</b><span class=mu>Mesas y clientes que pagan al final</span></button>`;
+        const NE = await evCuenta(),
+          EB = `<button class=xl onclick="go('eventos')">🎉 Eventos${NE ? ` <span class=bdg>${NE} esta semana</span>` : ""}</button>`;
         if (adm) {
-          m.innerHTML = `<div class="card hero"><div class=nm>Hola, ${esc(S.nombre)}</div></div>${B("resumen", "📊", "Resumen")}${B("mant", "🧪", "Mantenimiento")}${VB}`;
+          m.innerHTML = `<div class="card hero"><div class=nm>Hola, ${esc(S.nombre)}</div></div>${B("resumen", "📊", "Resumen")}${B("mant", "🧪", "Mantenimiento")}${B("vmenu", "💰", "Ventas")}${EB}`;
           return;
         }
         const e = await rpc("estado_actual", { p_token: S.token }),
           ab = e.entrada_abierta;
-        m.innerHTML = `<div class="card hero"><span class="pill ${ab ? "on" : ""}">${ab ? "● En turno" : "Fuera de turno"}</span><div id=ck class=big>00:00:00</div><div class=mu>${ab ? "Desde " + fd(ab) : "Toca para iniciar tu hora laboral"}</div><button class="xl ${ab ? "bad" : ""}" id=bt>${ab ? "Terminar jornada" : "Iniciar hora laboral"}</button></div>${B("horas", "⏱️", "Mis horas")}${B("mant", "🧪", "Mantenimiento")}${B("resumen", "📊", "Resumen")}${VB}`;
+        m.innerHTML = `<div class="card hero"><span class="pill ${ab ? "on" : ""}">${ab ? "● En turno" : "Fuera de turno"}</span><div id=ck class=big>00:00:00</div><div class=mu>${ab ? "Desde " + fd(ab) : "Toca para iniciar tu hora laboral"}</div><button class="xl ${ab ? "bad" : ""}" id=bt>${ab ? "Terminar jornada" : "Iniciar hora laboral"}</button></div>${B("horas", "⏱️", "Mis horas")}${B("mant", "🧪", "Mantenimiento")}${B("resumen", "📊", "Resumen")}${B("vmenu", "💰", "Ventas")}${EB}`;
         if (ab) {
           const t0 = new Date(ab),
             u = () => {
@@ -1573,6 +1622,776 @@ ${pers()}${r.map((x) => `<div class=card><div class=row><b>${esc(x.tarea)}${x.le
         );
         return `<div class=card><b>${man ? "Manillas vendidas" : "Ventas por producto"}</b><table class=vt><thead><tr><th>${man ? "Manilla" : "Marca"}</th><th>Cantidad</th><th>Total</th></tr></thead><tbody>${L.map((g) => `<tr><td>${g.m ? mdot[g.m] + " " : ""}${esc(g.n)}</td><td>${g.c}</td><td>${money(g.t)}</td></tr>`).join("") || "<tr><td colspan=3 class=mu>Sin ventas en este periodo</td></tr>"}</tbody>${L.length ? `<tfoot><tr><td><b>Total</b></td><td><b>${sum(L, "c")}</b></td><td><b>${money(sum(L, "t"))}</b></td></tr></tfoot>` : ""}</table></div>`;
       };
+      // ================= EVENTOS =================
+      const ETIPOS = [
+        "Cumpleaños",
+        "Boda",
+        "Integración",
+        "Despedida de colegio",
+        "Primera comunión",
+        "Otro",
+      ];
+      let EVP = null,
+        EVF = [],
+        EVE = null,
+        EVV = "prox",
+        EVL = [];
+      const hoyD = () => {
+          const n = new Date();
+          return new Date(n.getFullYear(), n.getMonth(), n.getDate());
+        },
+        addD = (d, k) => {
+          const x = new Date(d);
+          x.setDate(x.getDate() + k);
+          return x;
+        };
+      const esFinde = (f) => {
+        const d = new Date(f + "T12:00");
+        return d.getDay() === 0 || d.getDay() === 6 || EVF.includes(f);
+      };
+      const fLarga = (f) =>
+        new Date(f + "T12:00").toLocaleDateString("es-CO", {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+        });
+      const fCorta = (f) =>
+        new Date(String(f).slice(0, 10) + "T12:00").toLocaleDateString(
+          "es-CO",
+          { weekday: "short", day: "numeric", month: "short" },
+        );
+      const h12 = (h) => {
+        if (!h) return "";
+        const [a, b] = h.split(":"),
+          d = new Date();
+        d.setHours(+a, +b || 0, 0, 0);
+        return d.toLocaleTimeString("es-CO", {
+          hour: "numeric",
+          minute: "2-digit",
+        });
+      };
+      const evDias = (f) => {
+        const n = Math.round(
+          (new Date(f + "T12:00") - addD(hoyD(), 0).setHours(12)) / 864e5,
+        );
+        return n === 0
+          ? "Hoy"
+          : n === 1
+            ? "Mañana"
+            : n > 1
+              ? "En " + n + " días"
+              : n === -1
+                ? "Ayer"
+                : "Hace " + -n + " días";
+      };
+      const evLinea = (e) =>
+        `${fCorta(e.fecha)}${e.hora ? " · " + h12(e.hora) : ""} · ${esc(e.tipo)} · ${esc(e.cliente)}${e.personas ? ` (${e.personas} pers.)` : ""}`;
+      // Aviso de los eventos de los próximos 7 días (en el inicio)
+      const evCuenta = async () => {
+        try {
+          const r = await rpc("eventos_listar", {
+            p_token: S.token,
+            p_desde: dv(hoyD()),
+            p_hasta: dv(addD(hoyD(), 8)),
+          });
+          return r.eventos.length;
+        } catch (e) {
+          return 0;
+        }
+      };
+      const evAviso = async () => {
+        try {
+          const r = await rpc("eventos_listar", {
+              p_token: S.token,
+              p_desde: dv(hoyD()),
+              p_hasta: dv(addD(hoyD(), 8)),
+            }),
+            L = r.eventos;
+          return L.length
+            ? `<button class="tile wide aviso" onclick="go('eventos')"><b>📅 Próximos eventos</b>${L.map((e) => `<span class=mu style="display:block;margin-top:5px"><b style="display:inline;color:#ffd166">${evDias(e.fecha)}</b> · ${evLinea(e)}</span>`).join("")}</button>`
+            : "";
+        } catch (e) {
+          return "";
+        }
+      };
+      const evEd = (id) => {
+        EVE = EVL.find((e) => e.id === id) || null;
+        render();
+        setTimeout(() => scrollTo({ top: 0, behavior: "smooth" }), 60);
+      };
+      const evDel = (id) =>
+        confirm("¿Eliminar este evento?") &&
+        run(async () => {
+          await rpc("admin_eliminar_evento", { p_token: S.token, p_id: id });
+          toast("Evento eliminado");
+          render();
+        });
+      async function eventos(m) {
+        const adm = S.rol === "admin",
+          h = hoyD(),
+          [d, hs] = EVV === "prox" ? [h, addD(h, 400)] : [addD(h, -120), h];
+        let r;
+        try {
+          r = await rpc("eventos_listar", {
+            p_token: S.token,
+            p_desde: dv(d),
+            p_hasta: dv(hs),
+          });
+        } catch (e) {
+          m.innerHTML = `<div class=card><b>🎉 Eventos</b><p class=mu>${esc(e.message)}</p><p class=mu>Si es la primera vez, falta ejecutar en Supabase el archivo piscina_migracion_gastos_eventos.sql.</p></div>`;
+          return;
+        }
+        EVP = r.precios;
+        EVF = (r.festivos || []).map(String);
+        const L = EVV === "pas" ? r.eventos.slice().reverse() : r.eventos;
+        EVL = L;
+        const e = EVE || {};
+        const sem = r.eventos.filter(
+          (e) => e.fecha >= dv(h) && e.fecha < dv(addD(h, 8)),
+        );
+        m.innerHTML = `<div class=nm style="margin:2px 0 10px">🎉 Eventos</div>
+${EVV === "prox" ? `<div class="card aviso"><b>📅 Próximos 7 días</b>${sem.map((e) => `<div class=mu style="margin-top:6px"><b style="color:#ffd166">${evDias(e.fecha)}</b> · ${evLinea(e)}</div>`).join("") || '<div class=mu style="margin-top:6px">No hay eventos esta semana.</div>'}</div>` : ""}
+${
+  adm
+    ? `<details class=card ${EVE ? "open" : ""}><summary>${EVE ? "✏️ Editar evento" : "➕ Nuevo evento"}</summary>
+<div class=row><label>Fecha<input id=ef type=date value="${e.fecha || ""}"></label><label>Hora<input id=eh type=time value="${esc(e.hora || "")}"></label></div>
+<label>Tipo de evento<select id=et>${ETIPOS.map((t) => `<option${(e.tipo || "Cumpleaños") === t ? " selected" : ""}>${t}</option>`).join("")}</select></label>
+<label>Cliente o nombre del evento<input id=ec maxlength=80 value="${esc(e.cliente || "")}" placeholder="Familia Pérez, Colegio San José…"></label>
+<div class=row><label>Teléfono<input id=etl type=tel maxlength=30 value="${esc(e.telefono || "")}"></label><label>Personas<input id=ep type=number min=0 inputmode=numeric value="${e.personas ?? ""}"></label></div>
+<div class=mu id=efin style="margin-top:4px"></div>
+<div class=row><label>Alquiler<input id=eb type=number min=0 inputmode=numeric value="${e.valor_base ?? ""}"></label><label>Valor por persona<input id=evp type=number min=0 inputmode=numeric value="${e.valor_persona ?? ""}"></label></div>
+<label>Abono recibido<input id=ea type=number min=0 inputmode=numeric value="${e.abono ?? ""}"></label>
+<label>Notas (decoración, menú, horario…)<textarea id=en rows=2 maxlength=500>${esc(e.notas || "")}</textarea></label>
+<div class=row style="margin-top:8px"><b>Total</b><b class=nm id=etot style="margin:0">$ 0</b></div><div class=mu id=esal style="text-align:right"></div>
+<button class=xl id=eg>${EVE ? "Guardar cambios" : "Guardar evento"}</button>${EVE ? `<button class="g wide" onclick="EVE=null;render()">Cancelar</button>` : ""}</details>
+<details class=card><summary>💲 Precios de eventos</summary><p class=mu style="margin:6px 0 0">Sábados, domingos y festivos usan la tarifa de fin de semana. Al elegir la fecha de un evento nuevo, la app pone estos precios (puedes cambiarlos en cada evento).</p>
+<div class=row><label>Alquiler entre semana<input id=pbs type=number min=0 inputmode=numeric value="${EVP?.base_semana ?? 0}"></label><label>Alquiler fin de semana<input id=pbf type=number min=0 inputmode=numeric value="${EVP?.base_finde ?? 0}"></label></div>
+<div class=row><label>Por persona entre semana<input id=pps type=number min=0 inputmode=numeric value="${EVP?.persona_semana ?? 0}"></label><label>Por persona fin de semana<input id=ppf type=number min=0 inputmode=numeric value="${EVP?.persona_finde ?? 0}"></label></div>
+<button class=wide id=pg>Guardar precios</button></details>`
+    : ""
+}
+<div class=seg><button class="${EVV === "prox" ? "on" : ""}" onclick="EVV='prox';render()">Próximos</button><button class="${EVV === "pas" ? "on" : ""}" onclick="EVV='pas';render()">Pasados</button></div>
+${
+  L.map(
+    (
+      e,
+    ) => `<div class=card><div class=row style="align-items:flex-start"><b>${esc(e.tipo)} · ${esc(e.cliente)}</b><span class="pill ${e.finde ? "on" : ""}" style="white-space:nowrap">${e.finde ? "Fin de semana" : "Entre semana"}</span></div>
+<div style="margin-top:4px">📅 ${fLarga(e.fecha)}${e.hora ? " · " + h12(e.hora) : ""} <span class=mu>(${evDias(e.fecha)})</span></div>
+${e.personas ? `<div class=mu>👥 ${e.personas} personas</div>` : ""}${e.telefono ? `<div class=mu>📞 <a href="tel:${esc(e.telefono)}" style="color:#8fb0ff">${esc(e.telefono)}</a></div>` : ""}${e.notas ? `<div class=mu style="white-space:pre-wrap">📝 ${esc(e.notas)}</div>` : ""}
+${
+  adm
+    ? `<table class=vt style="margin-top:6px"><tbody><tr><td>Alquiler</td><td></td><td>${money(e.valor_base)}</td></tr><tr><td>${e.personas} × ${money(e.valor_persona)}</td><td></td><td>${money(e.valor_persona * e.personas)}</td></tr><tr><td><b>Total</b></td><td></td><td><b>${money(e.total)}</b></td></tr><tr><td>Abono</td><td></td><td>${money(e.abono)}</td></tr></tbody><tfoot><tr><td><b>Saldo por cobrar</b></td><td></td><td><b>${money(e.total - e.abono)}</b></td></tr></tfoot></table>
+<div class=row style="margin-top:6px"><button class=g onclick="evEd('${e.id}')">✏️ Editar</button><button class=g onclick="evDel('${e.id}')">🗑️ Eliminar</button></div>`
+    : ""
+}</div>`,
+  ).join("") ||
+  `<p class=mu>${EVV === "prox" ? "No hay eventos próximos." : "No hay eventos en los últimos 4 meses."}</p>`
+}`;
+        if (!adm) return;
+        const calc = () => {
+          const f = $("#ef").value,
+            p = +$("#ep").value || 0,
+            b = +$("#eb").value || 0,
+            v = +$("#evp").value || 0,
+            a = +$("#ea").value || 0;
+          $("#efin").textContent = f
+            ? esFinde(f)
+              ? "📅 Fin de semana o festivo: tarifa de fin de semana"
+              : "📅 Entre semana: tarifa de entre semana"
+            : "";
+          $("#etot").textContent = money(b + v * p);
+          $("#esal").textContent = a
+            ? "Saldo por cobrar: " + money(b + v * p - a)
+            : "";
+        };
+        $("#ef").onchange = () => {
+          const f = $("#ef").value;
+          if (f && EVP && !EVE) {
+            const fin = esFinde(f);
+            $("#eb").value = fin ? EVP.base_finde : EVP.base_semana;
+            $("#evp").value = fin ? EVP.persona_finde : EVP.persona_semana;
+          }
+          calc();
+        };
+        ["ep", "eb", "evp", "ea"].forEach((i) => ($("#" + i).oninput = calc));
+        calc();
+        $("#eg").onclick = () =>
+          run(async () => {
+            if (!$("#ef").value) return toast("Elige la fecha del evento", 1);
+            if (!$("#ec").value.trim())
+              return toast("Escribe el cliente o el nombre del evento", 1);
+            await rpc("admin_guardar_evento", {
+              p_token: S.token,
+              p_id: EVE ? EVE.id : null,
+              p_fecha: $("#ef").value,
+              p_hora: $("#eh").value,
+              p_tipo: $("#et").value,
+              p_cliente: $("#ec").value,
+              p_telefono: $("#etl").value,
+              p_personas: +$("#ep").value || 0,
+              p_valor_base: +$("#eb").value || 0,
+              p_valor_persona: +$("#evp").value || 0,
+              p_abono: +$("#ea").value || 0,
+              p_notas: $("#en").value,
+            });
+            toast("Evento guardado");
+            EVE = null;
+            render();
+          });
+        $("#pg").onclick = () =>
+          run(async () => {
+            await rpc("admin_guardar_precios_evento", {
+              p_token: S.token,
+              p_base_semana: +$("#pbs").value || 0,
+              p_base_finde: +$("#pbf").value || 0,
+              p_persona_semana: +$("#pps").value || 0,
+              p_persona_finde: +$("#ppf").value || 0,
+            });
+            toast("Precios guardados");
+            render();
+          });
+      }
+
+      // ================= GASTOS (solo administrador) =================
+      const GCAT = {
+        cloro: "🧪 Cloro y químicos",
+        insumos: "🍋 Insumos (soda, hielo, limón…)",
+        licores: "🍺 Compra de licores y cervezas",
+        servicios: "💡 Servicios y otros",
+      };
+      const dRange = () => {
+        const r = range(per);
+        return {
+          p_desde: dv(new Date(r.p_desde)),
+          p_hasta: dv(new Date(r.p_hasta)),
+        };
+      };
+      async function gastos(m) {
+        if (S.rol !== "admin") {
+          m.innerHTML =
+            "<p class=mu>Solo el administrador puede ver los gastos.</p>";
+          return;
+        }
+        let L;
+        try {
+          L = await rpc("gastos_listar", { p_token: S.token, ...dRange() });
+        } catch (e) {
+          m.innerHTML = `<div class=card><b>💸 Gastos</b><p class=mu>${esc(e.message)}</p><p class=mu>Si es la primera vez, falta ejecutar en Supabase el archivo piscina_migracion_gastos_eventos.sql.</p></div>`;
+          return;
+        }
+        const hoy = dv(new Date());
+        m.innerHTML = `<div class=nm style="margin:2px 0 10px">💸 Gastos</div><div class=card><b>➕ Anotar gasto</b><div class=row><label>Fecha<input id=gf type=date value="${hoy}" max="${hoy}"></label><label>Valor<input id=gv type=number min=0 inputmode=numeric></label></div><label>Tipo de gasto<select id=gc>${Object.entries(
+          GCAT,
+        )
+          .map(([k, v]) => `<option value=${k}>${v}</option>`)
+          .join(
+            "",
+          )}</select></label><label>Descripción<input id=gd maxlength=120 placeholder="Ej: 2 galones de cloro, 3 cajas de soda…"></label><button class=xl id=gg>Guardar gasto</button></div>
+${pers()}${
+          L.length
+            ? `<div class=card><b>Por tipo de gasto</b><table class=vt><tbody>${Object.entries(
+                GCAT,
+              )
+                .map(([k, v]) => {
+                  const t = sum(
+                    L.filter((g) => g.categoria === k),
+                    "valor",
+                  );
+                  return t
+                    ? `<tr><td>${v}</td><td></td><td>${money(t)}</td></tr>`
+                    : "";
+                })
+                .join(
+                  "",
+                )}</tbody><tfoot><tr><td><b>Total</b></td><td></td><td><b>${money(sum(L, "valor"))}</b></td></tr></tfoot></table></div>`
+            : ""
+        }
+<div class=card><b>Detalle</b><table class="vt dt"><thead><tr><th>Fecha</th><th>Concepto</th><th></th><th>Valor</th></tr></thead><tbody>${L.map((g) => `<tr><td>${fCorta(g.fecha)}</td><td>${GCAT[g.categoria] || esc(g.categoria)}${g.descripcion ? `<div class=mu>${esc(g.descripcion)}</div>` : ""}</td><td></td><td>${money(g.valor)}<br><button class=g onclick="del('admin_eliminar_gasto','${g.id}')">🗑️</button></td></tr>`).join("") || "<tr><td colspan=4 class=mu>Sin gastos en este periodo</td></tr>"}</tbody></table></div>`;
+        $("#gg").onclick = () =>
+          run(async () => {
+            const v = +$("#gv").value;
+            if (!(v > 0)) return toast("Escribe el valor del gasto", 1);
+            await rpc("admin_agregar_gasto", {
+              p_token: S.token,
+              p_fecha: $("#gf").value,
+              p_categoria: $("#gc").value,
+              p_descripcion: $("#gd").value,
+              p_valor: v,
+            });
+            toast("Gasto guardado");
+            render();
+          });
+      }
+
+      // ================= INFORMES (día o mes) y PDF =================
+      let IRM = "dia",
+        IRD = "",
+        INF = null;
+      const irRange = () => {
+        const n = new Date();
+        if (IRM === "dia") {
+          const d = IRD
+            ? new Date(IRD + "T00:00")
+            : new Date(n.getFullYear(), n.getMonth(), n.getDate());
+          return [d, addD(d, 1)];
+        }
+        const [y, mo] = (IRD || dv(n).slice(0, 7)).split("-").map(Number);
+        return [new Date(y, mo - 1, 1), new Date(y, mo, 1)];
+      };
+      const irSet = (k, v) => {
+        if (k === "m") {
+          IRM = v;
+          IRD = "";
+        } else IRD = v;
+        render();
+      };
+      const infCalc = (v0, hs, mt, gs, ev) => {
+        const man = {},
+          lic = {},
+          col = {};
+        let ef = 0,
+          tr = 0;
+        v0.forEach((x) => {
+          if (x.metodo === "efectivo") ef += +x.total || 0;
+          else tr += +x.total || 0;
+          x.items.forEach((i) => {
+            const t = isub(x, i),
+              c = +i.cantidad || 0;
+            if (i.manilla) {
+              const g =
+                man[i.manilla] ||
+                (man[i.manilla] = {
+                  n: mdot[i.manilla] + " " + mname(i),
+                  k: i.manilla,
+                  c: 0,
+                  t: 0,
+                });
+              g.c += c;
+              g.t += t;
+            } else {
+              const p = PR.find((q) => String(q.id) === String(i.producto_id)),
+                va = i.variante || (p && p.variante),
+                n =
+                  (p && p.grupo ? p.grupo + " " : "") +
+                  (i.nombre || "") +
+                  (va ? " · " + va : ""),
+                g =
+                  lic[n] ||
+                  (lic[n] = {
+                    n,
+                    cat: p ? CAT[p.categoria] || "Otros" : "Otros",
+                    c: 0,
+                    t: 0,
+                  });
+              g.c += c;
+              g.t += t;
+            }
+          });
+        });
+        hs.forEach((x) => {
+          const g =
+            col[x.trabajador_id] ||
+            (col[x.trabajador_id] = { n: x.trabajador, h: 0, ch: 0, cm: 0 });
+          g.h += +x.horas || 0;
+          g.ch += +x.costo || 0;
+        });
+        mt.forEach((x) => {
+          const g =
+            col[x.trabajador_id] ||
+            (col[x.trabajador_id] = { n: x.trabajador, h: 0, ch: 0, cm: 0 });
+          g.cm += +x.precio || 0;
+        });
+        const M = Object.values(man).sort(
+            (a, b) => (MO[a.k] ?? 9) - (MO[b.k] ?? 9),
+          ),
+          CO = [
+            "Cervezas",
+            "Licores",
+            "Micheladas",
+            "Otros productos",
+            "Otros",
+          ],
+          Lc = Object.values(lic).sort(
+            (a, b) => CO.indexOf(a.cat) - CO.indexOf(b.cat) || b.t - a.t,
+          ),
+          C = Object.values(col)
+            .filter((g) => g.ch + g.cm > 0)
+            .sort((a, b) => a.n.localeCompare(b.n));
+        const tIng = ef + tr,
+          tMan = sum(M, "t"),
+          tLic = tIng - tMan,
+          tCol = C.reduce((s, g) => s + g.ch + g.cm, 0),
+          G = Object.keys(GCAT)
+            .map((k) => ({
+              k,
+              n: GCAT[k],
+              t: sum(
+                gs.filter((g) => g.categoria === k),
+                "valor",
+              ),
+            }))
+            .filter((g) => g.t),
+          tGas = sum(gs, "valor");
+        return {
+          M,
+          Lc,
+          C,
+          G,
+          gs,
+          ev,
+          ef,
+          tr,
+          tIng,
+          tMan,
+          tLic,
+          tCol,
+          tGas,
+          tEg: tCol + tGas,
+          nv: v0.length,
+        };
+      };
+      const vtb = (h, rows, foot) =>
+        `<table class=vt><thead><tr>${h.map((x) => `<th>${x}</th>`).join("")}</tr></thead><tbody>${rows.join("") || `<tr><td colspan=${h.length} class=mu>Sin movimientos</td></tr>`}</tbody>${foot && rows.length ? `<tfoot><tr>${foot.map((x) => `<td><b>${x}</b></td>`).join("")}</tr></tfoot>` : ""}</table>`;
+      async function informes(m) {
+        if (S.rol !== "admin") {
+          m.innerHTML =
+            "<p class=mu>Solo el administrador puede ver los informes.</p>";
+          return;
+        }
+        const [d, h] = irRange(),
+          R = {
+            p_token: S.token,
+            p_desde: d.toISOString(),
+            p_hasta: h.toISOString(),
+          },
+          Rd = { p_token: S.token, p_desde: dv(d), p_hasta: dv(h) };
+        const [pr, v0, hs, mt, gs, ev] = await Promise.all([
+          PR.length ? PR : rpc("productos_listar", { p_token: S.token }),
+          rpc("ventas_listar", R),
+          rpc("horas_listar", R),
+          rpc("mantenimiento_listar", R),
+          rpc("gastos_listar", Rd).catch(() => null),
+          rpc("eventos_listar", Rd).catch(() => null),
+        ]);
+        PR = pr;
+        v0.forEach((x) =>
+          x.items.forEach((i) => {
+            if (!i.manilla && /^beb[eé]/i.test(i.nombre || ""))
+              i.manilla = "bebe";
+          }),
+        );
+        const I = infCalc(
+          v0,
+          hs.filter((x) => x.salida),
+          mt,
+          gs || [],
+          ev ? ev.eventos : [],
+        );
+        I.titulo =
+          IRM === "dia"
+            ? "Informe del día " +
+              d.toLocaleDateString("es-CO", {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+              })
+            : "Informe de " +
+              d.toLocaleDateString("es-CO", { month: "long", year: "numeric" });
+        I.archivo =
+          "Informe Pool Bahia " +
+          (IRM === "dia" ? dv(d) : dv(d).slice(0, 7)) +
+          ".pdf";
+        INF = I;
+        const res = I.tIng - I.tEg,
+          catL = [...new Set(I.Lc.map((r) => r.cat))];
+        m.innerHTML = `<div class=nm style="margin:2px 0 10px">📄 Informes</div>
+<div class=seg><button class="${IRM === "dia" ? "on" : ""}" onclick="irSet('m','dia')">Del día</button><button class="${IRM === "mes" ? "on" : ""}" onclick="irSet('m','mes')">Del mes</button></div>
+<label>${IRM === "dia" ? "Día" : "Mes"}<input type=${IRM === "dia" ? "date" : "month"} value="${IRM === "dia" ? dv(d) : dv(d).slice(0, 7)}" max="${IRM === "dia" ? dv(new Date()) : dv(new Date()).slice(0, 7)}" onchange="irSet('d',this.value)"></label>
+<div class=card style="margin-top:12px"><b style="text-transform:capitalize">${esc(I.titulo.replace(/^Informe (del día |de )/, ""))}</b><div class=grid3 style="margin-top:10px"><div class=st><div class=lb>Ingresos</div><div class=nm>${money(I.tIng)}</div></div><div class=st><div class=lb>Egresos</div><div class=nm>${money(I.tEg)}</div></div><div class=st><div class=lb>Resultado</div><div class=nm style="color:${res < 0 ? "var(--bad)" : "var(--ok)"}">${money(res)}</div></div></div>
+<button class=xl onclick="pdfInf()">📄 Descargar PDF</button></div>
+<div class=sec>Ingresos</div>
+<div class=card><b>🎟️ Manillas</b>${vtb(
+          ["Manilla", "Cantidad", "Total"],
+          I.M.map(
+            (r) =>
+              `<tr><td>${esc(r.n)}</td><td>${r.c}</td><td>${money(r.t)}</td></tr>`,
+          ),
+          ["Total", sum(I.M, "c"), money(I.tMan)],
+        )}</div>
+<div class=card><b>🍺 Licores</b>${
+          catL.length
+            ? catL
+                .map(
+                  (c) =>
+                    `<div class=mu style="margin-top:10px;font-weight:700">${esc(c)}</div>${vtb(
+                      ["Producto", "Cantidad", "Total"],
+                      I.Lc.filter((r) => r.cat === c).map(
+                        (r) =>
+                          `<tr><td>${esc(r.n)}</td><td>${r.c}</td><td>${money(r.t)}</td></tr>`,
+                      ),
+                    )}`,
+                )
+                .join("")
+            : vtb(["Producto", "Cantidad", "Total"], [])
+        }${I.Lc.length ? `<div class="row" style="margin-top:8px"><b>Total licores</b><b>${money(I.tLic)}</b></div>` : ""}</div>
+<div class=card><b>💵 Por forma de pago</b>${vtb(["Forma de pago", "", "Total"], [`<tr><td>Efectivo</td><td></td><td>${money(I.ef)}</td></tr>`, `<tr><td>Transferencia</td><td></td><td>${money(I.tr)}</td></tr>`], ["Total ingresos", "", money(I.tIng)])}</div>
+<div class=sec>Egresos</div>
+<div class=card><b>👥 Pago a colaboradores</b>${vtb(
+          ["Colaborador", "Horas", "Total"],
+          I.C.map(
+            (g) =>
+              `<tr><td>${esc(g.n)}${g.cm ? `<div class=mu>Horas ${money(g.ch)} · Tareas ${money(g.cm)}</div>` : ""}</td><td>${fh(g.h)}</td><td>${money(g.ch + g.cm)}</td></tr>`,
+          ),
+          ["Total", fh(sum(I.C, "h")), money(I.tCol)],
+        )}</div>
+<div class=card><b>💸 Gastos</b>${
+          gs
+            ? vtb(
+                ["Tipo de gasto", "", "Total"],
+                I.G.map(
+                  (g) =>
+                    `<tr><td>${g.n}</td><td></td><td>${money(g.t)}</td></tr>`,
+                ),
+                ["Total", "", money(I.tGas)],
+              )
+            : "<p class=mu>Falta ejecutar en Supabase el archivo piscina_migracion_gastos_eventos.sql.</p>"
+        }${
+          I.gs.length
+            ? `<details style="margin-top:8px"><summary class=mu>Ver detalle (${I.gs.length})</summary>${vtb(
+                ["Fecha", "Concepto", "Valor"],
+                I.gs.map(
+                  (g) =>
+                    `<tr><td>${fCorta(g.fecha)}</td><td>${esc(g.descripcion || GCAT[g.categoria])}</td><td>${money(g.valor)}</td></tr>`,
+                ),
+              )}</details>`
+            : ""
+        }</div>
+<div class="card row"><b style="font-size:18px">Resultado</b><b class=nm style="margin:0;color:${res < 0 ? "var(--bad)" : "var(--ok)"}">${money(res)}</b></div>
+${
+  I.ev.length
+    ? `<div class=sec>Eventos del periodo</div><div class=card>${vtb(
+        ["Evento", "Personas", "Total"],
+        I.ev.map(
+          (e) =>
+            `<tr><td>${fCorta(e.fecha)} · ${esc(e.tipo)}<div class=mu>${esc(e.cliente)} · abono ${money(e.abono)}</div></td><td>${e.personas}</td><td>${money(e.total)}</td></tr>`,
+        ),
+      )}<p class=mu style="margin:8px 0 0">Los eventos se muestran como referencia y no se suman a los ingresos.</p></div>`
+    : ""
+}`;
+      }
+      const loadJs = (u) =>
+        new Promise((ok, no) => {
+          if (document.querySelector(`script[src="${u}"]`)) return ok();
+          const s = document.createElement("script");
+          s.src = u;
+          s.onload = ok;
+          s.onerror = () =>
+            no(
+              new Error(
+                "No se pudo preparar el PDF. Revisa la conexión a internet.",
+              ),
+            );
+          document.head.appendChild(s);
+        });
+      const pdfInf = () =>
+        run(async () => {
+          const I = INF;
+          if (!I) return;
+          toast("Generando PDF…");
+          await loadJs(
+            "https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js",
+          );
+          await loadJs(
+            "https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js",
+          );
+          const { jsPDF } = window.jspdf,
+            doc = new jsPDF({ unit: "mm", format: "letter" }),
+            M = (x) => money(x).replace(/\s/g, " "),
+            T = (s) =>
+              String(s)
+                .replace(
+                  /[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu,
+                  "",
+                )
+                .replace(/\s+/g, " ")
+                .trim();
+          let y = 18;
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(20);
+          doc.setTextColor(47, 86, 224);
+          doc.text("Pool Bahía", 14, y);
+          doc.setTextColor(20);
+          doc.setFontSize(13);
+          doc.text(T(I.titulo), 14, (y += 8));
+          doc.setFont("helvetica", "normal");
+          doc.setFontSize(9);
+          doc.setTextColor(120);
+          doc.text(
+            "Generado el " +
+              new Date().toLocaleString("es-CO") +
+              " · " +
+              I.nv +
+              " ventas registradas",
+            14,
+            (y += 5),
+          );
+          doc.setTextColor(20);
+          y += 3;
+          const tb = (t, head, body, foot, al) => {
+            al = al || "l" + "r".repeat(head.length - 1);
+            if (y + 16 + (body.length + 2) * 7.5 > 262 && body.length < 25) {
+              doc.addPage();
+              y = 16;
+            }
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(12);
+            doc.text(t, 14, (y += 5));
+            doc.setFont("helvetica", "normal");
+            doc.autoTable({
+              startY: y + 2,
+              head: [head],
+              body: body.length
+                ? body
+                : [
+                    [
+                      {
+                        content: "Sin movimientos",
+                        colSpan: head.length,
+                        styles: { textColor: 140 },
+                      },
+                    ],
+                  ],
+              foot: foot && body.length ? [foot] : undefined,
+              theme: "grid",
+              styles: { fontSize: 9.5, cellPadding: 2 },
+              headStyles: { fillColor: [47, 86, 224] },
+              footStyles: {
+                fillColor: [232, 237, 252],
+                textColor: 20,
+                fontStyle: "bold",
+              },
+              showFoot: "lastPage",
+              rowPageBreak: "avoid",
+              didParseCell: (c) => {
+                if (c.cell.colSpan === 1)
+                  c.cell.styles.halign =
+                    al[c.column.index] === "l" ? "left" : "right";
+              },
+              margin: { left: 14, right: 14 },
+            });
+            y = doc.lastAutoTable.finalY + 4;
+          };
+          tb(
+            "Resumen",
+            ["Concepto", "Valor"],
+            [
+              ["Ingresos por manillas", M(I.tMan)],
+              ["Ingresos por licores", M(I.tLic)],
+              [
+                { content: "Total ingresos", styles: { fontStyle: "bold" } },
+                { content: M(I.tIng), styles: { fontStyle: "bold" } },
+              ],
+              ["Pago a colaboradores", M(I.tCol)],
+              ["Gastos", M(I.tGas)],
+              [
+                { content: "Total egresos", styles: { fontStyle: "bold" } },
+                { content: M(I.tEg), styles: { fontStyle: "bold" } },
+              ],
+            ],
+            ["Resultado (ingresos - egresos)", M(I.tIng - I.tEg)],
+          );
+          tb(
+            "Ingresos por manillas",
+            ["Manilla", "Cantidad", "Total"],
+            I.M.map((r) => [T(r.n), r.c, M(r.t)]),
+            ["Total", sum(I.M, "c"), M(I.tMan)],
+          );
+          tb(
+            "Ingresos por licores",
+            ["Producto", "Tipo", "Cantidad", "Total"],
+            I.Lc.map((r) => [T(r.n), T(r.cat), r.c, M(r.t)]),
+            ["Total", "", sum(I.Lc, "c"), M(I.tLic)],
+            "llrr",
+          );
+          tb(
+            "Ingresos por forma de pago",
+            ["Forma de pago", "Total"],
+            [
+              ["Efectivo", M(I.ef)],
+              ["Transferencia", M(I.tr)],
+            ],
+            ["Total ingresos", M(I.tIng)],
+          );
+          tb(
+            "Pago a colaboradores",
+            ["Colaborador", "Horas", "Valor horas", "Tareas", "Total"],
+            I.C.map((g) => [T(g.n), fh(g.h), M(g.ch), M(g.cm), M(g.ch + g.cm)]),
+            [
+              "Total",
+              fh(sum(I.C, "h")),
+              M(sum(I.C, "ch")),
+              M(sum(I.C, "cm")),
+              M(I.tCol),
+            ],
+          );
+          tb(
+            "Gastos por tipo",
+            ["Tipo de gasto", "Total"],
+            I.G.map((g) => [T(g.n), M(g.t)]),
+            ["Total", M(I.tGas)],
+          );
+          if (I.gs.length)
+            tb(
+              "Detalle de gastos",
+              ["Fecha", "Tipo", "Descripción", "Valor"],
+              I.gs.map((g) => [
+                fCorta(g.fecha),
+                T(GCAT[g.categoria] || g.categoria),
+                T(g.descripcion || ""),
+                M(g.valor),
+              ]),
+              ["Total", "", "", M(I.tGas)],
+              "lllr",
+            );
+          if (I.ev.length)
+            tb(
+              "Eventos del periodo (referencia, no suman a ingresos)",
+              ["Fecha", "Evento", "Personas", "Total", "Abono"],
+              I.ev.map((e) => [
+                fCorta(e.fecha),
+                T(e.tipo + " - " + e.cliente),
+                e.personas,
+                M(e.total),
+                M(e.abono),
+              ]),
+              null,
+              "llrrr",
+            );
+          const n = doc.getNumberOfPages();
+          for (let i = 1; i <= n; i++) {
+            doc.setPage(i);
+            doc.setFontSize(8);
+            doc.setTextColor(140);
+            doc.text(
+              "Pool Bahía · página " + i + " de " + n,
+              doc.internal.pageSize.getWidth() - 14,
+              doc.internal.pageSize.getHeight() - 8,
+              { align: "right" },
+            );
+          }
+          doc.save(I.archivo);
+          toast("PDF descargado");
+        });
+
+      // ---- Menú de Ventas: Ingresos, Licores, Cuentas abiertas y Administración ----
+      function vmenu(m) {
+        const adm = S.rol === "admin",
+          X = (f, i, t, d) =>
+            `<button class="xl b2" onclick="${f}">${i} ${t}<small>${d}</small></button>`;
+        m.innerHTML = `<div class=nm style="margin:2px 0 6px">💰 Ventas</div>${X("irV('manillas')", "🎟️", "Ingresos", "Manillas")}${X("irV('bebidas')", "🍺", "Licores", "Cervezas, licores y micheladas")}${X("go('cuentas')", "🧾", "Cuentas abiertas", "Mesas y clientes que pagan al final")}
+${adm ? `<div class=nm style="margin:26px 0 6px">🗂️ Administración</div>${X("go('gastos')", "💸", "Gastos", "Cloro, insumos, compras y servicios")}${X("go('informes')", "📄", "Informes", "Del día o del mes, con PDF")}` : ""}`;
+      }
       // ---- Cuentas abiertas: mesas o clientes que pagan al final ----
       const cname = (i) => {
         const p = PR.find((x) => String(x.id) === String(i.producto_id));
