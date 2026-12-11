@@ -590,6 +590,98 @@
       .vd:last-child {
         border-bottom: 0;
       }
+      .sec {
+        font-weight: 700;
+        font-size: 15px;
+        margin: 18px 2px 2px;
+      }
+      .wide {
+        display: block;
+        width: 100%;
+        margin-top: 10px;
+      }
+      #kp {
+        position: fixed;
+        inset: 0;
+        z-index: 30;
+        background: #000a;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        animation: fade 0.15s;
+      }
+      #kp > div {
+        width: 100%;
+        max-width: 520px;
+        background: #0b1433;
+        border: 1px solid var(--bd);
+        border-bottom: 0;
+        border-radius: 22px 22px 0 0;
+        padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+      }
+      .kd {
+        font-size: 46px;
+        font-weight: 700;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+        margin: 2px 0;
+      }
+      .kg {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin-top: 10px;
+      }
+      .kg button {
+        font-size: 26px;
+        padding: 14px 0;
+        background: #152150;
+        box-shadow: none;
+        border: 1px solid var(--bd);
+      }
+      .kg .k2 {
+        font-size: 16px;
+        color: #ffb4b4;
+      }
+      .prw {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        width: 100%;
+        text-align: left;
+        background: none;
+        box-shadow: none;
+        color: var(--tx);
+        padding: 12px 2px;
+        border-radius: 0;
+        border-bottom: 1px solid var(--bd);
+      }
+      .qb {
+        min-width: 44px;
+        padding: 6px 10px;
+        border-radius: 12px;
+        background: #152150;
+        color: var(--mu);
+        font-size: 18px;
+        font-weight: 700;
+        text-align: center;
+      }
+      .qb.on {
+        background: linear-gradient(135deg, #4f7cff, #2f56e0);
+        color: #fff;
+      }
+      .mq {
+        font-style: normal;
+        font-weight: 800;
+        font-size: 18px;
+        background: #fff3;
+        border-radius: 10px;
+        padding: 2px 8px;
+      }
+      .mq:empty {
+        display: none;
+      }
       .lgo {
         display: block;
         width: 96px;
@@ -666,6 +758,8 @@
         producto_sin_precio: "Ese producto no tiene precio",
         categoria_invalida: "Tipo de producto no válido",
         precio_invalido: "El precio no puede ser negativo",
+        cuenta_cerrada: "Esa cuenta ya fue cobrada o cerrada",
+        cuenta_repetida: "Ya hay una cuenta abierta con ese nombre",
       };
       const $ = (s) => document.querySelector(s),
         esc = (s) =>
@@ -855,6 +949,7 @@
             horas,
             mant,
             ventas,
+            cuentas,
             productos,
             costos,
             equipo,
@@ -883,6 +978,7 @@
           iv = $("#iv");
         if (mn) mn.hidden = true;
         if (iv) iv.remove();
+        kpX && $("#kp") && kpX();
         D = s.d || 0;
         ver(s.tab || "inicio", s.sc, true);
       });
@@ -1034,14 +1130,15 @@
       async function inicio(m) {
         const adm = S.rol === "admin",
           B = (k, i, t) =>
-            `<button class=xl onclick="go('${k}')">${i} ${t}</button>`;
+            `<button class=xl onclick="go('${k}')">${i} ${t}</button>`,
+          VB = `<div class=sec>💰 Ventas</div><div class=grid style="margin-top:8px"><button class=tile onclick="irV('manillas')"><b>🎟️ Ingresos</b><span class=mu>Manillas</span></button><button class=tile onclick="irV('bebidas')"><b>🍺 Licores</b><span class=mu>Cervezas, licores y micheladas</span></button></div><button class="tile wide" onclick="go('cuentas')"><b>🧾 Cuentas abiertas</b><span class=mu>Mesas y clientes que pagan al final</span></button>`;
         if (adm) {
-          m.innerHTML = `<div class="card hero"><div class=nm>Hola, ${esc(S.nombre)}</div></div>${B("resumen", "📊", "Resumen")}${B("mant", "🧪", "Mantenimiento")}${B("ventas", "💰", "Ventas")}`;
+          m.innerHTML = `<div class="card hero"><div class=nm>Hola, ${esc(S.nombre)}</div></div>${B("resumen", "📊", "Resumen")}${B("mant", "🧪", "Mantenimiento")}${VB}`;
           return;
         }
         const e = await rpc("estado_actual", { p_token: S.token }),
           ab = e.entrada_abierta;
-        m.innerHTML = `<div class="card hero"><span class="pill ${ab ? "on" : ""}">${ab ? "● En turno" : "Fuera de turno"}</span><div id=ck class=big>00:00:00</div><div class=mu>${ab ? "Desde " + fd(ab) : "Toca para iniciar tu hora laboral"}</div><button class="xl ${ab ? "bad" : ""}" id=bt>${ab ? "Terminar jornada" : "Iniciar hora laboral"}</button></div>${B("horas", "⏱️", "Mis horas")}${B("mant", "🧪", "Mantenimiento")}${B("ventas", "💰", "Ventas")}${B("resumen", "📊", "Resumen")}`;
+        m.innerHTML = `<div class="card hero"><span class="pill ${ab ? "on" : ""}">${ab ? "● En turno" : "Fuera de turno"}</span><div id=ck class=big>00:00:00</div><div class=mu>${ab ? "Desde " + fd(ab) : "Toca para iniciar tu hora laboral"}</div><button class="xl ${ab ? "bad" : ""}" id=bt>${ab ? "Terminar jornada" : "Iniciar hora laboral"}</button></div>${B("horas", "⏱️", "Mis horas")}${B("mant", "🧪", "Mantenimiento")}${B("resumen", "📊", "Resumen")}${VB}`;
         if (ab) {
           const t0 = new Date(ab),
             u = () => {
@@ -1216,7 +1313,10 @@ ${pers()}${r.map((x) => `<div class=card><div class=row><b>${esc(x.tarea)}${x.le
         PHOTO = null,
         MET = "efectivo",
         PR = [],
-        VT = "manillas";
+        VT = "manillas",
+        CUL = null,
+        CUS = null,
+        CUBACK = false;
       const mdot = { azul: "🔵", rojo: "🔴", verde: "🟢", bebe: "👶" },
         MN = {
           azul: "Adulto",
@@ -1242,9 +1342,15 @@ ${pers()}${r.map((x) => `<div class=card><div class=row><b>${esc(x.tarea)}${x.le
         (CART[0] || 0) * BEBE +
         EXTRA.reduce((s, x) => s + x.precio * x.cantidad, 0);
       const vdraw = () => {
-        PR.forEach((p) => {
-          const e = $("#q_" + p.id);
-          if (e) e.textContent = CART[p.id] || 0;
+        [...PR, BB].forEach((p) => {
+          const q = CART[p.id] || 0,
+            e = $("#q_" + p.id),
+            b = $("#mb_" + p.id);
+          if (e) {
+            e.textContent = p.manilla ? (q ? "×" + q : "") : q;
+            e.classList.toggle("on", q > 0);
+          }
+          if (b) b.classList.toggle("on", q > 0);
         });
         $("#vt").textContent = money(vtot());
         const x = $("#vx");
@@ -1272,6 +1378,51 @@ ${pers()}${r.map((x) => `<div class=card><div class=row><b>${esc(x.tarea)}${x.le
           CART[id] = Math.max(0, parseInt(v) || 0);
           vdraw();
         };
+      // Teclado numérico para escribir la cantidad (en vez de + y −)
+      let KP = null;
+      const kpPaint = () => {
+        const p = KP.p,
+          q = +KP.v || 0;
+        $("#kpd").textContent = KP.v || "0";
+        $("#kps").textContent = q
+          ? money(q * p.precio)
+          : money(p.precio) + " c/u";
+      };
+      const kp = (id) => {
+        const p = id === 0 ? BB : PR.find((x) => x.id === id);
+        if (!p) return;
+        KP = { p, v: CART[id] > 0 ? String(CART[id]) : "" };
+        const d = document.createElement("div");
+        d.id = "kp";
+        d.innerHTML = `<div><div class=row><b style="font-size:19px">${p.manilla ? mdot[p.manilla] + " " + esc(mname(p)) : esc(p.nombre) + (p.variante ? " · " + esc(p.variante) : "")}</b><button class=g onclick="kpX()">✕</button></div><div class=mu>¿Cuántos?</div><div class=kd id=kpd></div><div class=mu id=kps style="text-align:center"></div>
+<div class=kg>${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button onclick="kpK('${n}')">${n}</button>`).join("")}<button class=k2 onclick="kpK('c')">Quitar</button><button onclick="kpK('0')">0</button><button onclick="kpK('b')">⌫</button></div><button class=xl onclick="kpOk()">Listo</button></div>`;
+        d.onclick = (e) => {
+          if (e.target === d) kpX();
+        };
+        document.body.appendChild(d);
+        kpPaint();
+      };
+      const kpK = (k) => {
+        if (k === "b") KP.v = KP.v.slice(0, -1);
+        else if (k === "c") {
+          KP.v = "";
+          return kpOk();
+        } else if (KP.v.length < 3) KP.v = (KP.v + k).replace(/^0+/, "");
+        kpPaint();
+      };
+      const kpX = () => {
+        const d = $("#kp");
+        if (d) d.remove();
+        KP = null;
+      };
+      const kpOk = () => {
+        const q = +KP.v || 0,
+          id = KP.p.id;
+        if (q > 0) CART[id] = q;
+        else delete CART[id];
+        kpX();
+        vdraw();
+      };
       const chg = (id, d) => {
           CART[id] = Math.max(0, (CART[id] || 0) + d);
           vdraw();
@@ -1286,6 +1437,12 @@ ${pers()}${r.map((x) => `<div class=card><div class=row><b>${esc(x.tarea)}${x.le
           .querySelectorAll(".opt")
           .forEach((b) => b.classList.toggle("on", b.dataset.k === k));
         $("#vtr").style.display = k === "transferencia" ? "" : "none";
+        const cu = $("#vcu"),
+          g = $("#vg");
+        if (cu) cu.style.display = k === "cuenta" ? "" : "none";
+        if (g)
+          g.textContent =
+            k === "cuenta" ? "Anotar en la cuenta" : "Registrar venta";
       };
       const setVT = (k) => {
         VT = k;
@@ -1293,6 +1450,15 @@ ${pers()}${r.map((x) => `<div class=card><div class=row><b>${esc(x.tarea)}${x.le
         EXTRA = [];
         PHOTO = null;
         render();
+      };
+      const irV = (k) => {
+        VT = k;
+        CART = {};
+        EXTRA = [];
+        PHOTO = null;
+        CUBACK = false;
+        if (MET === "cuenta") MET = "efectivo";
+        go("ventas");
       };
       const addX = () => {
         const n = $("#xn").value.trim(),
@@ -1346,9 +1512,11 @@ ${pers()}${r.map((x) => `<div class=card><div class=row><b>${esc(x.tarea)}${x.le
           render();
         });
       const manBtn = (p) =>
-        `<div style="margin-bottom:10px"><button type=button id=mb_${p.id} class="man ${p.manilla}${p.id in CART ? " on" : ""}" onclick="selE(${p.id})"><span>${mdot[p.manilla]}</span><b>${esc(mname(p))}</b><small>${money(p.precio)}</small></button><div class=row id=me_${p.id} style="display:${p.id in CART ? "flex" : "none"};padding:6px 4px 0"><span class=mu>Cantidad</span><input id=qe_${p.id} type=number min=0 inputmode=numeric style="width:100px" value="${CART[p.id] ?? 1}" oninput="setQ(${p.id},this.value)"></div></div>`;
+        `<div style="margin-bottom:10px"><button type=button id=mb_${p.id} class="man ${p.manilla}${CART[p.id] > 0 ? " on" : ""}" onclick="kp(${p.id})"><span>${mdot[p.manilla]}</span><b>${esc(mname(p))}</b><i id=q_${p.id} class=mq>${CART[p.id] > 0 ? "×" + CART[p.id] : ""}</i><small>${money(p.precio)}</small></button></div>`;
       const prow = (p) =>
-        `<div class=row style="padding:8px 0;border-bottom:1px solid var(--bd)"><span><b>${esc(p.nombre)}</b>${p.variante ? " · " + esc(p.variante) : ""}<div class=mu>${p.precio > 0 ? money(p.precio) : "Sin precio"}</div></span>${p.precio > 0 ? `<span><button class="g qty" onclick="chg(${p.id},-1)">−</button><b id=q_${p.id} style="display:inline-block;min-width:26px;text-align:center">0</b><button class="g qty" onclick="chg(${p.id},1)">＋</button></span>` : ""}</div>`;
+        p.precio > 0
+          ? `<button type=button class=prw onclick="kp(${p.id})"><span><b>${esc(p.nombre)}</b>${p.variante ? " · " + esc(p.variante) : ""}<div class=mu>${money(p.precio)}</div></span><span id=q_${p.id} class="qb${CART[p.id] > 0 ? " on" : ""}">${CART[p.id] || 0}</span></button>`
+          : `<div class=prw><span><b>${esc(p.nombre)}</b>${p.variante ? " · " + esc(p.variante) : ""}<div class=mu>Sin precio</div></span></div>`;
       const grp = (t, l) =>
         l.length
           ? `<details class=card ${l.some((p) => CART[p.id]) ? "open" : ""}><summary>${t}</summary>${l.map(prow).join("")}</details>`
@@ -1374,7 +1542,7 @@ ${pers()}${r.map((x) => `<div class=card><div class=row><b>${esc(x.tarea)}${x.le
         );
       };
       const pay = () =>
-        `<div class=card><b>Pago</b><div class=chips style="margin-top:8px"><button type=button class="opt on" data-k=efectivo onclick="setM('efectivo')">💵 Efectivo</button><button type=button class=opt data-k=transferencia onclick="setM('transferencia')">📲 Transferencia</button></div><div id=vtr style="display:none"><label>Referencia o número de la transferencia<input id=vr></label><label>Foto del comprobante<input id=vf type=file accept="image/*"></label><div id=vp></div></div><div class=row style="margin-top:12px"><b>Total</b><b id=vt class=nm>$ 0</b></div><button class=xl id=vg>Registrar venta</button></div>`;
+        `<div class=card><b>Pago</b><div class=chips style="margin-top:8px"><button type=button class="opt on" data-k=efectivo onclick="setM('efectivo')">💵 Efectivo</button><button type=button class=opt data-k=transferencia onclick="setM('transferencia')">📲 Transferencia</button>${CUL ? `<button type=button class=opt data-k=cuenta onclick="setM('cuenta')">🧾 A cuenta</button>` : ""}</div><div id=vtr style="display:none"><label>Referencia o número de la transferencia<input id=vr></label><label>Foto del comprobante<input id=vf type=file accept="image/*"></label><div id=vp></div></div>${CUL ? `<div id=vcu style="display:none"><label>Anotar en la cuenta<select id=vcs onchange="CUS=this.value;$('#vcnw').style.display=this.value==='nueva'?'':'none'">${CUL.map((c) => `<option value="${c.id}"${c.id === CUS ? " selected" : ""}>${esc(c.nombre)} · ${money(c.total)}</option>`).join("")}<option value=nueva${CUL.some((c) => c.id === CUS) ? "" : " selected"}>➕ Nueva cuenta…</option></select></label><label id=vcnw style="display:${CUL.some((c) => c.id === CUS) ? "none" : ""}">Mesa o nombre del cliente<input id=vcn maxlength=60 placeholder="Mesa 3, Don Carlos, gorra roja…"></label></div>` : ""}<div class=row style="margin-top:12px"><b>Total</b><b id=vt class=nm>$ 0</b></div><button class=xl id=vg>Registrar venta</button></div>`;
       // Valor de un ítem vendido: usa el que trae la venta; si no viene, lo calcula
       const isub = (x, i) =>
         i.subtotal != null
@@ -1405,6 +1573,150 @@ ${pers()}${r.map((x) => `<div class=card><div class=row><b>${esc(x.tarea)}${x.le
         );
         return `<div class=card><b>${man ? "Manillas vendidas" : "Ventas por producto"}</b><table class=vt><thead><tr><th>${man ? "Manilla" : "Marca"}</th><th>Cantidad</th><th>Total</th></tr></thead><tbody>${L.map((g) => `<tr><td>${g.m ? mdot[g.m] + " " : ""}${esc(g.n)}</td><td>${g.c}</td><td>${money(g.t)}</td></tr>`).join("") || "<tr><td colspan=3 class=mu>Sin ventas en este periodo</td></tr>"}</tbody>${L.length ? `<tfoot><tr><td><b>Total</b></td><td><b>${sum(L, "c")}</b></td><td><b>${money(sum(L, "t"))}</b></td></tr></tfoot>` : ""}</table></div>`;
       };
+      // ---- Cuentas abiertas: mesas o clientes que pagan al final ----
+      const cname = (i) => {
+        const p = PR.find((x) => String(x.id) === String(i.producto_id));
+        return p && p.manilla
+          ? mdot[p.manilla] + " " + esc(mname(p))
+          : !p && /^beb[eé]/i.test(i.nombre || "")
+            ? "👶 Bebé"
+            : esc(i.nombre + (p && p.variante ? " · " + p.variante : ""));
+      };
+      const selCu = (id) => {
+        D++;
+        history.pushState({ tab: "cuentas", sc: id, d: D }, "");
+        ver("cuentas", id);
+      };
+      const cuAdd = (id, k) => {
+        VT = k;
+        CART = {};
+        EXTRA = [];
+        PHOTO = null;
+        MET = "cuenta";
+        CUS = id;
+        CUBACK = true;
+        go("ventas");
+      };
+      const cuQ = (id) =>
+        confirm("¿Quitar este producto de la cuenta?") &&
+        run(async () => {
+          await rpc("cuenta_quitar_item", { p_token: S.token, p_item: id });
+          render();
+        });
+      const cuDel = (id) =>
+        confirm("¿Eliminar esta cuenta sin cobrarla?") &&
+        run(async () => {
+          await rpc("cuenta_eliminar", { p_token: S.token, p_cuenta: id });
+          toast("Cuenta eliminada");
+          history.back();
+        });
+      async function cuentas(m) {
+        const adm = S.rol === "admin";
+        let L;
+        try {
+          [L, PR] = await Promise.all([
+            rpc("cuentas_listar", { p_token: S.token }),
+            PR.length ? PR : rpc("productos_listar", { p_token: S.token }),
+          ]);
+        } catch (e) {
+          m.innerHTML = `<div class=card><b>🧾 Cuentas abiertas</b><p class=mu>${esc(e.message)}</p><p class=mu>Si es la primera vez, falta ejecutar en Supabase el archivo piscina_migracion_cuentas.sql.</p></div>`;
+          return;
+        }
+        const c = SC && L.find((x) => x.id === SC);
+        if (SC && !c) {
+          m.innerHTML =
+            "<p class=mu>Esta cuenta ya fue cobrada o eliminada.</p>";
+          return;
+        }
+        if (c) {
+          const it = c.items,
+            tot = +c.total;
+          MET = "efectivo";
+          PHOTO = null;
+          m.innerHTML = `<div class=nm style="margin:4px 0 2px">🧾 ${esc(c.nombre)}</div><div class=mu style="margin-bottom:10px">Abierta ${fd(c.abierta_en)}${c.abierta_por ? " por " + esc(c.abierta_por) : ""}</div>
+<div class=card><b>Consumo</b><table class="vt dt"><thead><tr><th>Hora</th><th>Producto</th><th>Cant.</th><th>Valor</th></tr></thead><tbody>${it.map((i) => `<tr><td>${hm(i.agregado_en)}</td><td>${cname(i)}${adm && i.agregado_por ? `<div class=mu>${esc(i.agregado_por)}</div>` : ""}</td><td>${i.cantidad}</td><td>${money(i.precio * i.cantidad)}<br><button class=g onclick="cuQ('${i.id}')">🗑️</button></td></tr>`).join("") || "<tr><td colspan=4 class=mu>Aún no tiene productos</td></tr>"}</tbody>${it.length ? `<tfoot><tr><td colspan=3><b>Total</b></td><td><b>${money(tot)}</b></td></tr></tfoot>` : ""}</table>
+<div class=grid style="margin-top:12px"><button class=tile onclick="cuAdd('${c.id}','manillas')"><b>➕ Ingresos</b><span class=mu>Manillas</span></button><button class=tile onclick="cuAdd('${c.id}','bebidas')"><b>➕ Licores</b><span class=mu>Bebidas</span></button></div></div>
+${it.length ? `<div class=card><b>Cobrar la cuenta</b><div class=chips style="margin-top:8px"><button type=button class="opt on" data-k=efectivo onclick="setM('efectivo')">💵 Efectivo</button><button type=button class=opt data-k=transferencia onclick="setM('transferencia')">📲 Transferencia</button></div><div id=vtr style="display:none"><label>Referencia o número de la transferencia<input id=vr></label><label>Foto del comprobante<input id=vf type=file accept="image/*"></label><div id=vp></div></div><div class=row style="margin-top:12px"><b>Total a cobrar</b><b class=nm>${money(tot)}</b></div><button class=xl id=cc>Cobrar ${money(tot)}</button></div>` : ""}
+<button class="g wide" onclick="cuDel('${c.id}')">Eliminar cuenta</button>`;
+          if (!it.length) return;
+          $("#vf").onchange = async (e) => {
+            const f = e.target.files[0];
+            if (!f) return;
+            try {
+              PHOTO = await comp(f);
+              $("#vp").innerHTML =
+                `<img src="${PHOTO}" style="max-width:120px;border-radius:10px;margin-top:6px">`;
+            } catch (x) {
+              toast("No se pudo leer la foto", 1);
+            }
+          };
+          $("#cc").onclick = () =>
+            run(async () => {
+              const t = MET === "transferencia",
+                ref = t ? $("#vr").value.trim() || null : null;
+              if (t && !ref && !PHOTO) return toast(ERR.falta_comprobante, 1);
+              const its = await rpc("cuenta_cerrar", {
+                  p_token: S.token,
+                  p_cuenta: c.id,
+                }),
+                A = [],
+                Bv = [];
+              its.forEach((i) => {
+                const p = PR.find(
+                    (x) => String(x.id) === String(i.producto_id),
+                  ),
+                  o = p
+                    ? { producto_id: p.id, cantidad: i.cantidad }
+                    : {
+                        nombre: i.nombre,
+                        precio: +i.precio,
+                        cantidad: i.cantidad,
+                      };
+                ((p && p.manilla) || (!p && /^beb[eé]/i.test(i.nombre || ""))
+                  ? A
+                  : Bv
+                ).push(o);
+              });
+              try {
+                for (const items of [A, Bv])
+                  if (items.length)
+                    await rpc("registrar_venta", {
+                      p_token: S.token,
+                      p_items: items,
+                      p_metodo: MET,
+                      p_referencia: ref,
+                      p_comprobante: t ? PHOTO : null,
+                    });
+              } catch (e) {
+                await rpc("cuenta_reabrir", {
+                  p_token: S.token,
+                  p_cuenta: c.id,
+                }).catch(() => {});
+                throw e;
+              }
+              PHOTO = null;
+              MET = "efectivo";
+              toast("Cuenta cobrada");
+              history.back();
+            });
+          return;
+        }
+        m.innerHTML = `<div class=card><b>➕ Nueva cuenta</b><label>Mesa o nombre del cliente<input id=cn maxlength=60 placeholder="Mesa 3, Don Carlos, gorra roja…"></label><button class=xl id=cb>Abrir cuenta</button></div>
+<div class=sec>Cuentas abiertas (${L.length})</div>${L.map((c) => `<button class="tile wide" onclick="selCu('${c.id}')"><div class=row><b>${esc(c.nombre)}</b><b>${money(c.total)}</b></div><span class=mu>${c.items.reduce((s, i) => s + i.cantidad, 0)} productos · desde ${hm(c.abierta_en)}</span></button>`).join("") || '<p class=mu style="margin-top:10px">No hay cuentas abiertas.</p>'}
+${L.length ? `<div class="card row" style="margin-top:12px"><b>Total por cobrar</b><b class=nm style="margin:0">${money(sum(L, "total"))}</b></div>` : ""}`;
+        $("#cb").onclick = () =>
+          run(async () => {
+            const n = $("#cn").value.trim();
+            if (!n) return toast("Escribe la mesa o el nombre del cliente", 1);
+            const id = await rpc("cuenta_abrir", {
+              p_token: S.token,
+              p_nombre: n,
+            });
+            toast("Cuenta abierta");
+            selCu(id);
+          });
+      }
+
       async function ventas(m) {
         const adm = S.rol === "admin",
           [pr, v0] = await Promise.all([
@@ -1412,6 +1724,10 @@ ${pers()}${r.map((x) => `<div class=card><div class=row><b>${esc(x.tarea)}${x.le
             rpc("ventas_listar", { p_token: S.token, ...range(per) }),
           ]);
         PR = pr;
+        CUL = await rpc("cuentas_listar", { p_token: S.token }).catch(
+          () => null,
+        );
+        if (!CUL && MET === "cuenta") MET = "efectivo";
         v0.forEach((x) =>
           x.items.forEach((i) => {
             if (!i.manilla && /^beb[eé]/i.test(i.nombre || ""))
@@ -1432,7 +1748,7 @@ ${pers()}${r.map((x) => `<div class=card><div class=row><b>${esc(x.tarea)}${x.le
               if (i.manilla) mn[i.manilla] = (mn[i.manilla] || 0) + i.cantidad;
             }),
           );
-        m.innerHTML = `<div class=seg><button class="${man ? "on" : ""}" onclick="setVT('manillas')">🎟️ Manillas</button><button class="${man ? "" : "on"}" onclick="setVT('bebidas')">🍺 Bebidas y otros</button></div>
+        m.innerHTML = `<div class=seg><button class="${man ? "on" : ""}" onclick="setVT('manillas')">🎟️ Ingresos</button><button class="${man ? "" : "on"}" onclick="setVT('bebidas')">🍺 Licores</button></div>
 ${
   man
     ? `<div class=card><b>Manillas</b><div style="margin-top:10px">${[
@@ -1465,6 +1781,53 @@ ${v.length ? `<details class=card><summary>🧾 Detalle de ventas (${v.length})<
         };
         $("#vg").onclick = () =>
           run(async () => {
+            if (MET === "cuenta") {
+              const its = [
+                ...PR.filter((p) => CART[p.id] > 0).map((p) => ({
+                  producto_id: String(p.id),
+                  nombre: p.nombre,
+                  precio: +p.precio,
+                  cantidad: CART[p.id],
+                })),
+                ...(CART[0] > 0
+                  ? [
+                      {
+                        producto_id: null,
+                        nombre: "Bebé",
+                        precio: BEBE,
+                        cantidad: CART[0],
+                      },
+                    ]
+                  : []),
+                ...EXTRA.map((x) => ({ producto_id: null, ...x })),
+              ];
+              if (!its.length) return toast(ERR.venta_vacia, 1);
+              let id = $("#vcs").value;
+              if (id === "nueva") {
+                const n = $("#vcn").value.trim();
+                if (!n)
+                  return toast("Escribe la mesa o el nombre del cliente", 1);
+                id = await rpc("cuenta_abrir", {
+                  p_token: S.token,
+                  p_nombre: n,
+                });
+              }
+              await rpc("cuenta_agregar", {
+                p_token: S.token,
+                p_cuenta: id,
+                p_items: its,
+              });
+              CART = {};
+              EXTRA = [];
+              CUS = id;
+              MET = "efectivo";
+              toast("Anotado en la cuenta");
+              if (CUBACK) {
+                CUBACK = false;
+                return history.back();
+              }
+              return render();
+            }
             const items = [
                 ...PR.filter((p) => CART[p.id]).map((p) => ({
                   producto_id: p.id,
@@ -1491,6 +1854,82 @@ ${v.length ? `<details class=card><summary>🧾 Detalle de ventas (${v.length})<
             render();
           });
       }
+      // Lista de productos de Pool Bahía (se agrega lo que falte y se ajustan los precios)
+      const LISTA = [
+        ["cerveza", "", "Águila Light", "", 7000],
+        ["cerveza", "", "Pilsen", "", 7000],
+        ["cerveza", "", "Póker", "", 7000],
+        ["cerveza", "", "Club Colombia", "", 7000],
+        ["cerveza", "", "Corona", "", 9000],
+        ["licor", "Aguardiente", "Antioqueño tapa azul", "Botella", 100000],
+        ["licor", "Aguardiente", "Antioqueño tapa azul", "Media", 50000],
+        ["licor", "Aguardiente", "Amarillo", "Botella", 100000],
+        ["licor", "Aguardiente", "Amarillo", "Media", 50000],
+        ["licor", "Ron", "Ron", "Botella", 100000],
+        ["licor", "Ron", "Ron", "Media", 50000],
+        ["michelada", "", "De soda", "", 8000],
+        ["michelada", "", "De tamarindo", "", 7000],
+        ["michelada", "", "De cerveza", "", 10000],
+      ];
+      const MANP = { azul: 15000, verde: 12000, rojo: 5000 };
+      const nk = (...a) =>
+        a
+          .map((x) =>
+            String(x || "")
+              .normalize("NFD")
+              .replace(/[\u0300-\u036f]/g, "")
+              .toLowerCase()
+              .trim(),
+          )
+          .join("|");
+      const lpend = (pr) => {
+        const K = new Map(
+          pr.map((p) => [nk(p.categoria, p.grupo, p.nombre, p.variante), p]),
+        );
+        return {
+          nuevos: LISTA.filter((l) => !K.has(nk(l[0], l[1], l[2], l[3]))),
+          precios: [
+            ...LISTA.map((l) => {
+              const p = K.get(nk(l[0], l[1], l[2], l[3]));
+              return p && +p.precio !== l[4]
+                ? { id: p.id, precio: l[4] }
+                : null;
+            }),
+            ...pr
+              .filter((p) => MANP[p.manilla] && +p.precio !== MANP[p.manilla])
+              .map((p) => ({ id: p.id, precio: MANP[p.manilla] })),
+          ].filter(Boolean),
+        };
+      };
+      const cargarLista = () =>
+        confirm(
+          "¿Agregar los productos que faltan y ajustar los precios de la lista?",
+        ) &&
+        run(async () => {
+          const pr = await rpc("productos_listar", { p_token: S.token }),
+            { nuevos, precios } = lpend(pr);
+          for (const l of nuevos)
+            await rpc("admin_agregar_producto", {
+              p_token: S.token,
+              p_categoria: l[0],
+              p_grupo: l[1],
+              p_nombre: l[2],
+              p_variante: l[3],
+              p_precio: l[4],
+            });
+          if (precios.length)
+            await rpc("admin_guardar_productos", {
+              p_token: S.token,
+              p_items: pr.map((p) => ({
+                id: p.id,
+                precio: (precios.find((x) => x.id === p.id) || p).precio,
+              })),
+            });
+          toast(
+            `Listo: ${nuevos.length} productos nuevos y ${precios.length} precios ajustados`,
+          );
+          render();
+        });
       async function productos(m) {
         const pr = await rpc("productos_listar", { p_token: S.token }),
           by = (c) =>
@@ -1502,7 +1941,9 @@ ${v.length ? `<details class=card><summary>🧾 Detalle de ventas (${v.length})<
                   a.nombre.localeCompare(b.nombre) ||
                   a.precio - b.precio,
               );
-        m.innerHTML = `<div class=nm style="margin:2px 0 10px">Productos y precios</div>
+        const LP = lpend(pr),
+          np = LP.nuevos.length + LP.precios.length;
+        m.innerHTML = `<div class=nm style="margin:2px 0 10px">Productos y precios</div>${np ? `<div class=card><b>📋 Lista de Pool Bahía</b><p class=mu style="margin:6px 0 0">${LP.nuevos.length ? LP.nuevos.length + " productos por agregar" : ""}${LP.nuevos.length && LP.precios.length ? " y " : ""}${LP.precios.length ? LP.precios.length + " precios por ajustar" : ""}: cervezas, aguardientes, ron, micheladas y manillas.</p><button class=xl onclick="cargarLista()">Cargar lista</button></div>` : ""}
 <details class=card open><summary>➕ Agregar producto</summary><label>Tipo<select id=nc><option value=cerveza>Cerveza</option><option value=licor>Licor</option><option value=michelada>Michelada</option><option value=otro>Otro producto (bloqueador, vestido de baño…)</option></select></label><label id=ngl>Clase de licor (aguardiente, ron, vodka…)<input id=ng list=gl></label><datalist id=gl><option>Aguardiente<option>Ron<option>Vodka<option>Whisky<option>Tequila<option>Brandy</datalist><label>Marca o nombre<input id=nn></label><label>Tamaño (opcional: media, botella, lata…)<input id=nv></label><label>Precio<input id=npp type=number min=0 inputmode=decimal></label><button id=pva>Guardar producto</button></details>
 ${["entrada", "cerveza", "licor", "michelada", "otro"]
   .map((c) =>
