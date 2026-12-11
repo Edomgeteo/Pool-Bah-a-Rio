@@ -701,6 +701,19 @@
         opacity: 0.85;
         margin-top: 3px;
       }
+      .fbt {
+        display: block;
+        margin: 0;
+        text-align: center;
+        padding: 12px;
+        border: 1px dashed #3b5bd6;
+        border-radius: 12px;
+        color: #c9d6ff;
+        font-size: 15px;
+        font-weight: 600;
+        background: #0c1638;
+        cursor: pointer;
+      }
       .bdg {
         display: inline-block;
         font-size: 13px;
@@ -1074,7 +1087,13 @@
           a.innerHTML = `<div class="lg card"><img class=lgo src="icon-192.png" alt=""><h1>Pool Bahía</h1><p>${esc(e.message)}</p><button onclick="render()">Reintentar</button></div>`;
           return;
         }
-        a.innerHTML = `<div class="lg card"><img class=lgo src="icon-192.png" alt=""><h1>Pool Bahía</h1><label>Nombre<select id=u>${l.map((x) => `<option value="${x.id}">${x.rol === "admin" ? "Administrador" : esc(x.nombre)}</option>`).join("")}</select></label><label>PIN<input id=pin type=password inputmode=numeric maxlength=4 autocomplete=off></label><button id=gi>Entrar</button></div>`;
+        let ad = "";
+        try {
+          ad = localStorage.getItem("pisc_adm") || "";
+        } catch (e) {}
+        const esA = (x) => x.rol === "admin" || x.id === ad;
+        l = (l || []).slice().sort((a, b) => esA(b) - esA(a));
+        a.innerHTML = `<div class="lg card"><img class=lgo src="icon-192.png" alt=""><h1>Pool Bahía</h1><label>Nombre<select id=u>${l.map((x) => `<option value="${x.id}">${esA(x) ? "Administrador" + (x.nombre && x.nombre !== "Administrador" ? " · " + esc(x.nombre) : "") : esc(x.nombre)}</option>`).join("")}</select></label><label>PIN<input id=pin type=password inputmode=numeric maxlength=4 autocomplete=off></label><button id=gi>Entrar</button></div>`;
         const ing = () =>
           run(async () => {
             const r = await rpc("login", {
@@ -1095,6 +1114,10 @@
               nombre: r.nombre,
               rol: r.rol,
             };
+            try {
+              if (r.rol === "admin")
+                localStorage.setItem("pisc_adm", r.trabajador_id);
+            } catch (e) {}
             tab = "inicio";
             SC = null;
             D = 0;
@@ -1179,6 +1202,18 @@
           B = (k, i, t) =>
             `<button class=xl onclick="go('${k}')">${i} ${t}</button>`,
           VB = `<div class=sec>💰 Ventas</div><div class=grid style="margin-top:8px"><button class=tile onclick="irV('manillas')"><b>🎟️ Ingresos</b><span class=mu>Manillas</span></button><button class=tile onclick="irV('bebidas')"><b>🍺 Licores</b><span class=mu>Cervezas, licores y micheladas</span></button></div><button class="tile wide" onclick="go('cuentas')"><b>🧾 Cuentas abiertas</b><span class=mu>Mesas y clientes que pagan al final</span></button>`;
+        // Si cambiaron el nombre en la base, se actualiza sin tener que salir y entrar
+        rpc("lista_login")
+          .then((l) => {
+            const y = (l || []).find((x) => x.id === S.id);
+            if (y && y.nombre && y.nombre !== S.nombre) {
+              S.nombre = y.nombre;
+              save();
+              shell();
+              show();
+            }
+          })
+          .catch(() => {});
         const NE = await evCuenta(),
           EB = `<button class=xl onclick="go('eventos')">🎉 Eventos${NE ? ` <span class=bdg>${NE} esta semana</span>` : ""}</button>`;
         if (adm) {
@@ -1520,6 +1555,11 @@ ${pers()}${r.map((x) => `<div class=card><div class=row><b>${esc(x.tarea)}${x.le
         $("#xc").value = 1;
         vdraw();
       };
+      const fotoIn = (fn) =>
+        ["#vf", "#vf2"].forEach((k) => {
+          const i = $(k);
+          if (i) i.onchange = fn;
+        });
       const comp = (f) =>
         new Promise((ok, no) => {
           const r = new FileReader();
@@ -1591,7 +1631,7 @@ ${pers()}${r.map((x) => `<div class=card><div class=row><b>${esc(x.tarea)}${x.le
         );
       };
       const pay = () =>
-        `<div class=card><b>Pago</b><div class=chips style="margin-top:8px"><button type=button class="opt on" data-k=efectivo onclick="setM('efectivo')">💵 Efectivo</button><button type=button class=opt data-k=transferencia onclick="setM('transferencia')">📲 Transferencia</button>${CUL ? `<button type=button class=opt data-k=cuenta onclick="setM('cuenta')">🧾 A cuenta</button>` : ""}</div><div id=vtr style="display:none"><label>Referencia o número de la transferencia<input id=vr></label><label>Foto del comprobante<input id=vf type=file accept="image/*"></label><div id=vp></div></div>${CUL ? `<div id=vcu style="display:none"><label>Anotar en la cuenta<select id=vcs onchange="CUS=this.value;$('#vcnw').style.display=this.value==='nueva'?'':'none'">${CUL.map((c) => `<option value="${c.id}"${c.id === CUS ? " selected" : ""}>${esc(c.nombre)} · ${money(c.total)}</option>`).join("")}<option value=nueva${CUL.some((c) => c.id === CUS) ? "" : " selected"}>➕ Nueva cuenta…</option></select></label><label id=vcnw style="display:${CUL.some((c) => c.id === CUS) ? "none" : ""}">Mesa o nombre del cliente<input id=vcn maxlength=60 placeholder="Mesa 3, Don Carlos, gorra roja…"></label></div>` : ""}<div class=row style="margin-top:12px"><b>Total</b><b id=vt class=nm>$ 0</b></div><button class=xl id=vg>Registrar venta</button></div>`;
+        `<div class=card><b>Pago</b><div class=chips style="margin-top:8px"><button type=button class="opt on" data-k=efectivo onclick="setM('efectivo')">💵 Efectivo</button><button type=button class=opt data-k=transferencia onclick="setM('transferencia')">📲 Transferencia</button>${CUL ? `<button type=button class=opt data-k=cuenta onclick="setM('cuenta')">🧾 A cuenta</button>` : ""}</div><div id=vtr style="display:none"><label>Referencia o número de la transferencia<input id=vr></label><div class=mu style="margin-top:8px">Foto del comprobante</div><div class=grid style="margin-top:6px"><label class=fbt>📷 Tomar foto<input id=vf type=file accept="image/*" capture=environment hidden></label><label class=fbt>🖼️ Galería<input id=vf2 type=file accept="image/*" hidden></label></div><div id=vp></div></div>${CUL ? `<div id=vcu style="display:none"><label>Anotar en la cuenta<select id=vcs onchange="CUS=this.value;$('#vcnw').style.display=this.value==='nueva'?'':'none'">${CUL.map((c) => `<option value="${c.id}"${c.id === CUS ? " selected" : ""}>${esc(c.nombre)} · ${money(c.total)}</option>`).join("")}<option value=nueva${CUL.some((c) => c.id === CUS) ? "" : " selected"}>➕ Nueva cuenta…</option></select></label><label id=vcnw style="display:${CUL.some((c) => c.id === CUS) ? "none" : ""}">Mesa o nombre del cliente<input id=vcn maxlength=60 placeholder="Mesa 3, Don Carlos, gorra roja…"></label></div>` : ""}<div class=row style="margin-top:12px"><b>Total</b><b id=vt class=nm>$ 0</b></div><button class=xl id=vg>Registrar venta</button></div>`;
       // Valor de un ítem vendido: usa el que trae la venta; si no viene, lo calcula
       const isub = (x, i) =>
         i.subtotal != null
@@ -2455,10 +2495,10 @@ ${adm ? `<div class=nm style="margin:26px 0 6px">🗂️ Administración</div>${
           m.innerHTML = `<div class=nm style="margin:4px 0 2px">🧾 ${esc(c.nombre)}</div><div class=mu style="margin-bottom:10px">Abierta ${fd(c.abierta_en)}${c.abierta_por ? " por " + esc(c.abierta_por) : ""}</div>
 <div class=card><b>Consumo</b><table class="vt dt"><thead><tr><th>Hora</th><th>Producto</th><th>Cant.</th><th>Valor</th></tr></thead><tbody>${it.map((i) => `<tr><td>${hm(i.agregado_en)}</td><td>${cname(i)}${adm && i.agregado_por ? `<div class=mu>${esc(i.agregado_por)}</div>` : ""}</td><td>${i.cantidad}</td><td>${money(i.precio * i.cantidad)}<br><button class=g onclick="cuQ('${i.id}')">🗑️</button></td></tr>`).join("") || "<tr><td colspan=4 class=mu>Aún no tiene productos</td></tr>"}</tbody>${it.length ? `<tfoot><tr><td colspan=3><b>Total</b></td><td><b>${money(tot)}</b></td></tr></tfoot>` : ""}</table>
 <div class=grid style="margin-top:12px"><button class=tile onclick="cuAdd('${c.id}','manillas')"><b>➕ Ingresos</b><span class=mu>Manillas</span></button><button class=tile onclick="cuAdd('${c.id}','bebidas')"><b>➕ Licores</b><span class=mu>Bebidas</span></button></div></div>
-${it.length ? `<div class=card><b>Cobrar la cuenta</b><div class=chips style="margin-top:8px"><button type=button class="opt on" data-k=efectivo onclick="setM('efectivo')">💵 Efectivo</button><button type=button class=opt data-k=transferencia onclick="setM('transferencia')">📲 Transferencia</button></div><div id=vtr style="display:none"><label>Referencia o número de la transferencia<input id=vr></label><label>Foto del comprobante<input id=vf type=file accept="image/*"></label><div id=vp></div></div><div class=row style="margin-top:12px"><b>Total a cobrar</b><b class=nm>${money(tot)}</b></div><button class=xl id=cc>Cobrar ${money(tot)}</button></div>` : ""}
+${it.length ? `<div class=card><b>Cobrar la cuenta</b><div class=chips style="margin-top:8px"><button type=button class="opt on" data-k=efectivo onclick="setM('efectivo')">💵 Efectivo</button><button type=button class=opt data-k=transferencia onclick="setM('transferencia')">📲 Transferencia</button></div><div id=vtr style="display:none"><label>Referencia o número de la transferencia<input id=vr></label><div class=mu style="margin-top:8px">Foto del comprobante</div><div class=grid style="margin-top:6px"><label class=fbt>📷 Tomar foto<input id=vf type=file accept="image/*" capture=environment hidden></label><label class=fbt>🖼️ Galería<input id=vf2 type=file accept="image/*" hidden></label></div><div id=vp></div></div><div class=row style="margin-top:12px"><b>Total a cobrar</b><b class=nm>${money(tot)}</b></div><button class=xl id=cc>Cobrar ${money(tot)}</button></div>` : ""}
 <button class="g wide" onclick="cuDel('${c.id}')">Eliminar cuenta</button>`;
           if (!it.length) return;
-          $("#vf").onchange = async (e) => {
+          fotoIn(async (e) => {
             const f = e.target.files[0];
             if (!f) return;
             try {
@@ -2468,7 +2508,7 @@ ${it.length ? `<div class=card><b>Cobrar la cuenta</b><div class=chips style="ma
             } catch (x) {
               toast("No se pudo leer la foto", 1);
             }
-          };
+          });
           $("#cc").onclick = () =>
             run(async () => {
               const t = MET === "transferencia",
@@ -2587,7 +2627,7 @@ ${v.length ? `<details class=card><summary>🧾 Detalle de ventas (${v.length})<
         if (PHOTO)
           $("#vp").innerHTML =
             `<img src="${PHOTO}" style="max-width:120px;border-radius:10px;margin-top:6px">`;
-        $("#vf").onchange = async (e) => {
+        fotoIn(async (e) => {
           const f = e.target.files[0];
           if (!f) return;
           try {
@@ -2597,7 +2637,7 @@ ${v.length ? `<details class=card><summary>🧾 Detalle de ventas (${v.length})<
           } catch (x) {
             toast("No se pudo leer la foto", 1);
           }
-        };
+        });
         $("#vg").onclick = () =>
           run(async () => {
             if (MET === "cuenta") {
