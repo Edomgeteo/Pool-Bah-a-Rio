@@ -2000,7 +2000,7 @@
 ${adm ? `<div class=sbl>Administración</div>${sbI("gastos", "💸", "Gastos")}${sbI("informes", "📄", "Informes")}${sbI("equipo", "👥", "Colaboradores")}${sbI("costos", "💲", "Tarifa de horas y servicios")}${sbI("productos", "🏷️", "Productos y precios")}` : ""}
 <div class=sbl>Mi cuenta</div>${sbI("perfil", "🔑", "Cambiar mi PIN")}
 <div class=sbc><div class=rg style="--p:${OFF ? "35%" : k ? "60%" : "100%"}"><i>${OFF ? "📴" : k ? "⏳" : "✅"}</i></div><div style="flex:1;line-height:1.25"><b>${OFF ? "Sin conexión" : k ? "Enviando registros" : "Todo al día"}</b><div class=mu style="font-size:13px">${OFF ? (k ? k + " guardados en el celular" : "Puedes seguir registrando") : k ? k + " por enviar" : "Conectado"}</div></div></div>
-<div class=sbu><div class=av>${esc(S.nombre[0])}</div><div><b>${esc(S.nombre)}</b><div class=mu style="font-size:13px">${adm ? "Administrador" : "Trabajador"}</div></div><button onclick="ir('perfil')" title="Cambiar mi PIN">🔑</button><button onclick="menu();out()">Salir</button></div></aside>`;
+<div class=sbu><div class=av>${esc(S.nombre[0])}</div><div><b>${esc(S.nombre)}</b><div class=mu style="font-size:13px">${adm ? "Administrador" : "Trabajador"}</div></div><button onclick="menu();out()">Salir</button></div></aside>`;
       };
       const menu = () => {
           const e = $("#mn");
