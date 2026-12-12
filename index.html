@@ -51,6 +51,23 @@
         flex: 1;
         line-height: 1.2;
       }
+      #net {
+        position: sticky;
+        top: 0;
+        z-index: 15;
+        text-align: center;
+        font-size: 13px;
+        font-weight: 700;
+        padding: 7px 10px;
+        background: #1d3a8a;
+        color: #fff;
+      }
+      #net.off {
+        background: #7a3d00;
+      }
+      #net[hidden] {
+        display: none;
+      }
       #bk {
         font-size: 34px;
         line-height: 1;
@@ -500,6 +517,97 @@
         max-height: 90vh;
         border-radius: 12px;
       }
+      .whs {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 6px 0 10px;
+      }
+      .whs .wh {
+        margin: 0;
+        padding: 0 4px;
+      }
+      .whs .sep {
+        font-size: 28px;
+        font-weight: 700;
+        margin: 0 -4px;
+      }
+      .wh {
+        display: flex;
+        gap: 4px;
+        position: relative;
+        background: #08102a;
+        border: 1px solid var(--bd);
+        border-radius: 14px;
+        padding: 0 6px;
+        margin: 6px 0 10px;
+        width: fit-content;
+        max-width: 100%;
+      }
+      .wh::before {
+        content: "";
+        position: absolute;
+        left: 5px;
+        right: 5px;
+        top: 50%;
+        height: 42px;
+        transform: translateY(-50%);
+        background: #1a2a62;
+        border: 1px solid #2f4ca8;
+        border-radius: 10px;
+        pointer-events: none;
+      }
+      .wc {
+        position: relative;
+        height: 210px;
+        overflow-y: scroll;
+        scroll-snap-type: y mandatory;
+        scrollbar-width: none;
+        overscroll-behavior: contain;
+        min-width: 58px;
+        padding: 84px 0;
+        -webkit-mask-image: linear-gradient(
+          transparent,
+          #000 32%,
+          #000 68%,
+          transparent
+        );
+        mask-image: linear-gradient(
+          transparent,
+          #000 32%,
+          #000 68%,
+          transparent
+        );
+      }
+      .wc::-webkit-scrollbar {
+        display: none;
+      }
+      .wc div {
+        height: 42px;
+        line-height: 42px;
+        text-align: center;
+        font-size: 22px;
+        font-weight: 600;
+        color: var(--mu);
+        scroll-snap-align: center;
+        font-variant-numeric: tabular-nums;
+        padding: 0 8px;
+        cursor: pointer;
+      }
+      .wc div.on {
+        color: #fff;
+        font-size: 27px;
+      }
+      .wc.mes {
+        min-width: 74px;
+      }
+      .wh .sep {
+        align-self: center;
+        font-size: 26px;
+        font-weight: 700;
+        z-index: 1;
+        color: #fff;
+      }
       .spin {
         display: flex;
         align-items: center;
@@ -714,6 +822,76 @@
         background: #0c1638;
         cursor: pointer;
       }
+      .cal {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 5px;
+        margin-top: 10px;
+      }
+      .cal em {
+        font-style: normal;
+        text-align: center;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--mu);
+      }
+      .cd {
+        position: relative;
+        aspect-ratio: 1;
+        padding: 0;
+        font-size: 15px;
+        font-weight: 700;
+        border-radius: 10px;
+        box-shadow: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .cd.lib {
+        background: #0f2a1c;
+        color: #86efac;
+        border: 1px solid #166534;
+      }
+      .cd.res {
+        background: #4a1222;
+        color: #fecdd3;
+        border: 1px solid #be123c;
+      }
+      .cd.pas {
+        background: #0a1230;
+        color: #4b5a86;
+        border: 1px solid transparent;
+      }
+      .cd.hoy {
+        outline: 2px solid #ffd166;
+        outline-offset: 1px;
+      }
+      .cd.sel {
+        box-shadow: 0 0 0 3px #fff;
+      }
+      .cd i {
+        position: absolute;
+        top: 1px;
+        right: 4px;
+        font-size: 10px;
+        font-style: normal;
+      }
+      .leg {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        flex-wrap: wrap;
+        font-size: 12px;
+        color: var(--mu);
+        margin-top: 10px;
+      }
+      .leg .cd {
+        width: 14px;
+        height: 14px;
+        aspect-ratio: auto;
+        display: inline-block;
+        border-radius: 4px;
+      }
       .bdg {
         display: inline-block;
         font-size: 13px;
@@ -902,7 +1080,149 @@
             : localStorage.removeItem("pisc");
         } catch (e) {}
       };
-      async function rpc(fn, a = {}) {
+      // ================= MODO SIN CONEXIÓN =================
+      // Lo que se registra sin internet se guarda en el celular (cola) y se envía solo cuando vuelve la conexión.
+      // Las listas se guardan cada vez que cargan, para poder verlas sin internet.
+      const QW = new Set([
+        "registrar_venta",
+        "marcar_entrada",
+        "marcar_salida",
+        "agregar_horas_manual",
+        "registrar_mantenimiento",
+        "cuenta_abrir",
+        "cuenta_agregar",
+        "cuenta_quitar_item",
+        "cuenta_cerrar",
+        "admin_agregar_gasto",
+        "admin_eliminar_gasto",
+        "admin_guardar_evento",
+        "admin_eliminar_evento",
+        "admin_anular_venta",
+      ]);
+      const LS = {
+        get: (k, d) => {
+          try {
+            const v = localStorage.getItem(k);
+            return v == null ? d : JSON.parse(v);
+          } catch (e) {
+            return d;
+          }
+        },
+        set: (k, v) => {
+          try {
+            localStorage.setItem(k, JSON.stringify(v));
+            return true;
+          } catch (e) {
+            return false;
+          }
+        },
+      };
+      let Q = LS.get("pisc_q", []),
+        QMAP = LS.get("pisc_qmap", {}),
+        OFF = !navigator.onLine,
+        LASTC = false,
+        FL = false;
+      const ckey = (fn, a) =>
+        "pc:" +
+        fn +
+        ":" +
+        JSON.stringify(
+          Object.keys(a)
+            .filter((k) => k !== "p_token")
+            .sort()
+            .map((k) => [k, a[k]]),
+        );
+      const qBar = () => {
+        const n = $("#net");
+        if (!n) return;
+        const k = Q.length;
+        n.hidden = !OFF && !k;
+        n.className = OFF ? "off" : "";
+        n.textContent = OFF
+          ? `📴 Sin conexión${k ? ` · ${k} ${k === 1 ? "registro guardado" : "registros guardados"} en el celular` : " · puedes seguir registrando"}`
+          : `⏳ Enviando ${k} ${k === 1 ? "registro" : "registros"} guardado${k === 1 ? "" : "s"} sin conexión…`;
+      };
+      const setOff = (v) => {
+        if (OFF !== v) {
+          OFF = v;
+          qBar();
+          if (!v) flush();
+        }
+      };
+      const qAdd = (fn, a) => {
+        const q = {
+          fn,
+          a: { ...a, p_token: undefined },
+          t: new Date().toISOString(),
+          id: "q" + Date.now() + Math.random().toString(36).slice(2, 6),
+        };
+        let r = null;
+        if (fn === "cuenta_abrir") {
+          q.tmp = "tmp-" + Math.random().toString(36).slice(2, 10);
+          r = q.tmp;
+        }
+        Q.push(q);
+        if (!LS.set("pisc_q", Q)) {
+          Q.pop();
+          throw new Error(
+            "El celular no tiene espacio para guardar más sin conexión",
+          );
+        }
+        cuPatch(fn, a, r);
+        qBar();
+        if (OFF)
+          setTimeout(
+            () =>
+              toast(
+                "📴 Sin internet: quedó guardado en el celular y se enviará solo",
+              ),
+            400,
+          );
+        return r;
+      };
+      // Mientras haya registros sin enviar, las cuentas abiertas se actualizan en el celular para verlas al día
+      const cuPatch = (fn, a, tmp) => {
+        if (!/^cuenta_/.test(fn)) return;
+        const k = ckey("cuentas_listar", { p_token: 1 }),
+          L = LS.get(k, null);
+        if (!L) return;
+        const now = new Date().toISOString(),
+          me = S ? S.nombre : "";
+        if (fn === "cuenta_abrir")
+          L.push({
+            id: tmp,
+            nombre: a.p_nombre,
+            abierta_en: now,
+            abierta_por: me,
+            total: 0,
+            items: [],
+          });
+        const c = L.find((x) => x.id === a.p_cuenta);
+        if (fn === "cuenta_agregar" && c)
+          (a.p_items || []).forEach((i) => {
+            c.items.push({
+              ...i,
+              id: "tmp-i" + Math.random().toString(36).slice(2, 8),
+              agregado_en: now,
+              agregado_por: me,
+            });
+            c.total = +c.total + i.precio * i.cantidad;
+          });
+        if (fn === "cuenta_quitar_item")
+          L.forEach((x) => {
+            const i = x.items.find((y) => y.id === a.p_item);
+            if (i) {
+              x.items = x.items.filter((y) => y !== i);
+              x.total = +x.total - i.precio * i.cantidad;
+            }
+          });
+        if (fn === "cuenta_cerrar" && c) L.splice(L.indexOf(c), 1);
+        LS.set(k, L);
+      };
+      async function rpc(fn, a = {}, o = {}) {
+        const W = QW.has(fn);
+        LASTC = false;
+        if (W && !o.sync && Q.length) return qAdd(fn, a);
         let r;
         try {
           r = await fetch(SB + "/rest/v1/rpc/" + fn, {
@@ -911,8 +1231,22 @@
             body: JSON.stringify(a),
           });
         } catch (e) {
-          throw new Error("Sin conexión a internet");
+          setOff(true);
+          if (W && !o.sync) return qAdd(fn, a);
+          if (!W && !/_comprobante$/.test(fn)) {
+            const c = LS.get(ckey(fn, a), undefined);
+            if (c !== undefined) {
+              LASTC = true;
+              return c;
+            }
+          }
+          throw new Error(
+            fn === "login"
+              ? "Sin internet: para entrar la primera vez necesitas conexión"
+              : "Sin conexión a internet",
+          );
         }
+        setOff(false);
         const t = await r.json().catch(() => null);
         if (!r.ok) {
           const m = (t && t.message) || "";
@@ -923,8 +1257,92 @@
           }
           throw new Error(ERR[m] || "Error: " + (m || r.status));
         }
+        if (!W && !/_comprobante$|^login$|^logout$/.test(fn))
+          LS.set(ckey(fn, a), t);
         return t;
       }
+      // Envía la cola en orden. Si algo falla por internet, lo intenta después; si el servidor lo rechaza, avisa.
+      const flush = async () => {
+        if (FL || !Q.length || !S) return;
+        FL = true;
+        qBar();
+        let ok = 0,
+          bad = 0;
+        try {
+          while (Q.length && S) {
+            const q = Q[0],
+              a = JSON.parse(
+                JSON.stringify(q.a).replace(
+                  /tmp-[a-z0-9]+/g,
+                  (m) => QMAP[m] || m,
+                ),
+              );
+            a.p_token = S.token;
+            let r;
+            try {
+              if (q.fn === "registrar_venta") {
+                try {
+                  r = await rpc(
+                    "registrar_venta_en",
+                    { ...a, p_creada_en: q.t },
+                    { sync: 1 },
+                  );
+                } catch (e) {
+                  if (!/Could not find|creada_en|column/i.test(e.message))
+                    throw e;
+                  r = await rpc("registrar_venta", a, { sync: 1 });
+                }
+              } else if (/^marcar_/.test(q.fn)) {
+                try {
+                  r = await rpc(
+                    q.fn + "_en",
+                    { p_token: S.token, p_hora: q.t },
+                    { sync: 1 },
+                  );
+                } catch (e) {
+                  if (!/Could not find/i.test(e.message)) throw e;
+                  r = await rpc(q.fn, { p_token: S.token }, { sync: 1 });
+                }
+              } else r = await rpc(q.fn, a, { sync: 1 });
+            } catch (e) {
+              if (OFF || /Sin conexión/.test(e.message) || !S) break;
+              bad++;
+              const er = LS.get("pisc_qerr", []);
+              er.push({ fn: q.fn, t: q.t, err: e.message });
+              LS.set("pisc_qerr", er.slice(-30));
+            }
+            if (q.tmp && typeof r === "string") {
+              QMAP[q.tmp] = r;
+              LS.set("pisc_qmap", QMAP);
+            }
+            Q.shift();
+            LS.set("pisc_q", Q);
+            ok++;
+          }
+        } finally {
+          FL = false;
+          qBar();
+        }
+        if (!Q.length && ok) {
+          if (bad)
+            toast(
+              `Se enviaron los registros guardados; ${bad} no se aceptaron (revisa los datos)`,
+              1,
+            );
+          else toast("✅ Todo lo registrado sin conexión ya quedó guardado");
+          QMAP = {};
+          LS.set("pisc_qmap", {});
+          if (S) render();
+        }
+      };
+      addEventListener("online", () => {
+        setOff(false);
+        flush();
+      });
+      addEventListener("offline", () => setOff(true));
+      setInterval(() => {
+        if (Q.length) flush();
+      }, 20000);
       const toast = (m, bad) => {
         const t = $("#toast");
         t.textContent = m;
@@ -974,7 +1392,7 @@
       function shell() {
         const T = tabs();
         $("#app").innerHTML =
-          `<header><button class=g id=bk hidden onclick="history.back()" aria-label="Atrás">‹</button><div class=av>${esc(S.nombre[0])}</div><div>${S.rol === "admin" ? `<b>Administrador</b>${S.nombre && S.nombre !== "Administrador" ? `<div class=mu>${esc(S.nombre)}</div>` : ""}` : `<b>${esc(S.nombre)}</b><div class=mu>Trabajador</div>`}</div><button class=g id=hb onclick="menu()" aria-label="Menú">☰</button></header><main id=m></main><nav style="--n:${T.length};--i:${T.findIndex((x) => x[0] === tab)}"><i></i>${T.map(([k, i, l]) => `<button data-k=${k} class="${tab === k ? "on" : ""}" onclick="go('${k}')">${i}<span>${l}</span></button>`).join("")}</nav><div id=mn hidden onclick="menu()"><div class=panel onclick="event.stopPropagation()"><div class=mu style="padding:8px 12px">${esc(S.nombre)} · ${S.rol === "admin" ? "Administrador" : "Trabajador"}</div>${S.rol === "admin" ? `<button onclick="ir('equipo')">👥 Colaboradores</button><button onclick="ir('costos')">💲 Costos y precios</button><button onclick="ir('productos')">🏷️ Productos y precios</button><button onclick="ir('eventos')">🎉 Eventos</button><button onclick="ir('gastos')">💸 Gastos</button><button onclick="ir('informes')">📄 Informes</button>` : ""}<button onclick="ir('perfil')">🔑 Cambiar mi PIN</button><button onclick="menu();out()">🚪 Salir</button></div></div>`;
+          `<div id=net hidden></div><header><button class=g id=bk hidden onclick="history.back()" aria-label="Atrás">‹</button><div class=av>${esc(S.nombre[0])}</div><div>${S.rol === "admin" ? `<b>Administrador</b>${S.nombre && S.nombre !== "Administrador" ? `<div class=mu>${esc(S.nombre)}</div>` : ""}` : `<b>${esc(S.nombre)}</b><div class=mu>Trabajador</div>`}</div><button class=g id=hb onclick="menu()" aria-label="Menú">☰</button></header><main id=m></main><nav style="--n:${T.length};--i:${T.findIndex((x) => x[0] === tab)}"><i></i>${T.map(([k, i, l]) => `<button data-k=${k} class="${tab === k ? "on" : ""}" onclick="go('${k}')">${i}<span>${l}</span></button>`).join("")}</nav><div id=mn hidden onclick="menu()"><div class=panel onclick="event.stopPropagation()"><div class=mu style="padding:8px 12px">${esc(S.nombre)} · ${S.rol === "admin" ? "Administrador" : "Trabajador"}</div>${S.rol === "admin" ? `<button onclick="ir('equipo')">👥 Colaboradores</button><button onclick="ir('costos')">💲 Costos y precios</button><button onclick="ir('productos')">🏷️ Productos y precios</button><button onclick="ir('eventos')">🎉 Eventos</button><button onclick="ir('gastos')">💸 Gastos</button><button onclick="ir('informes')">📄 Informes</button>` : ""}<button onclick="ir('perfil')">🔑 Cambiar mi PIN</button><button onclick="menu();out()">🚪 Salir</button></div></div>`;
       }
       const menu = () => {
           const e = $("#mn");
@@ -986,6 +1404,8 @@
         };
       const show = () => {
         clearInterval(tick);
+        qBar();
+        if (!OFF && Q.length) flush();
         const n = $("nav"),
           ix = tabs().findIndex((x) => x[0] === tab);
         if (n) {
@@ -1083,6 +1503,15 @@
         let l;
         try {
           l = await rpc("lista_login");
+          if (OFF)
+            setTimeout(
+              () =>
+                toast(
+                  "📴 Sin internet: para entrar necesitas conexión. Si ya habías entrado, la app abre sola sin pedir el PIN.",
+                  1,
+                ),
+              300,
+            );
         } catch (e) {
           a.innerHTML = `<div class="lg card"><img class=lgo src="icon-192.png" alt=""><h1>Pool Bahía</h1><p>${esc(e.message)}</p><button onclick="render()">Reintentar</button></div>`;
           return;
@@ -1163,13 +1592,134 @@
         $("#sm_" + id).textContent = pad(mi);
         $("#sa_" + id).textContent = h >= 12 ? "PM" : "AM";
       };
+      // ---- Ruedas para elegir hora y fecha: se deslizan con el dedo (o se toca un número) ----
+      const WR = 42,
+        W = {},
+        MESES = [
+          "ene",
+          "feb",
+          "mar",
+          "abr",
+          "may",
+          "jun",
+          "jul",
+          "ago",
+          "sep",
+          "oct",
+          "nov",
+          "dic",
+        ];
+      const wcol = (id, k, items, sel, cl = "") =>
+        `<div class="wc ${cl}" data-w="${id}" data-k="${k}">${items.map((t, i) => `<div data-i=${i}${i === sel ? " class=on" : ""}>${t}</div>`).join("")}</div>`;
       const pick = (id, v) => {
+        v = /^\d\d:\d\d/.test(v || "") ? v.slice(0, 5) : "08:00";
         PK[id] = v;
-        const [h, mi] = v.split(":").map(Number),
-          c = (q, t) =>
-            `<div class=scol data-id=${id} data-p=${q}><button type=button class=g onclick="sp2('${id}','${q}',1)">▲</button><b id=s${q}_${id}>${t}</b><button type=button class=g onclick="sp2('${id}','${q}',-1)">▼</button></div>`;
-        return `<div class=spin>${c("h", h % 12 || 12)}<span class=sep>:</span>${c("m", pad(mi))}${c("a", h >= 12 ? "PM" : "AM")}</div>`;
+        const [h, mi] = v.split(":").map(Number);
+        W[id] = { t: "h", h: h % 12 || 12, m: mi, pm: h >= 12 };
+        return `<input type=hidden id=${id} value="${v}"><div class=whs><div class=wh>${wcol(
+          id,
+          "h",
+          [...Array(12)].map((_, i) => i + 1),
+          (h % 12 || 12) - 1,
+        )}</div><span class=sep>:</span><div class=wh>${wcol(
+          id,
+          "m",
+          [...Array(60)].map((_, i) => pad(i)),
+          mi,
+        )}</div><div class=wh>${wcol(id, "a", ["AM", "PM"], h >= 12 ? 1 : 0)}</div></div>`;
       };
+      const dpick = (id, v, mes) => {
+        const n = new Date();
+        let [y, mo, d] = (v || dv(n)).split("-").map(Number);
+        if (!y) [y, mo, d] = [n.getFullYear(), n.getMonth() + 1, n.getDate()];
+        d = d || 1;
+        const ys = [];
+        for (
+          let k = Math.min(y, n.getFullYear() - 1);
+          k <= Math.max(y, n.getFullYear() + 2);
+          k++
+        )
+          ys.push(k);
+        W[id] = { t: "d", y, mo, d, ys, mes: !!mes };
+        return `<input type=hidden id=${id} value="${mes ? y + "-" + pad(mo) : y + "-" + pad(mo) + "-" + pad(d)}"><div class=wh>${
+          mes
+            ? ""
+            : wcol(
+                id,
+                "d",
+                [...Array(31)].map((_, i) => i + 1),
+                d - 1,
+              )
+        }${wcol(id, "mo", MESES, mo - 1, "mes")}${wcol(id, "y", ys, ys.indexOf(y), "mes")}</div>`;
+      };
+      const wTo = (c, i, sm) => {
+        c.scrollTo({ top: i * WR, behavior: sm ? "smooth" : "auto" });
+        c.querySelectorAll(".on").forEach((x) => x.classList.remove("on"));
+        const e = c.children[i];
+        if (e) e.classList.add("on");
+      };
+      const wSet = (c) => {
+        const id = c.dataset.w,
+          k = c.dataset.k,
+          o = W[id];
+        if (!o) return;
+        const n = c.children.length,
+          i = Math.max(0, Math.min(n - 1, Math.round(c.scrollTop / WR)));
+        wTo(c, i, false);
+        let val;
+        if (o.t === "h") {
+          if (k === "h") o.h = i + 1;
+          else if (k === "m") o.m = i;
+          else o.pm = i === 1;
+          const hh = (o.h % 12) + (o.pm ? 12 : 0);
+          val = pad(hh) + ":" + pad(o.m);
+          PK[id] = val;
+        } else {
+          if (k === "d") o.d = i + 1;
+          else if (k === "mo") o.mo = i + 1;
+          else o.y = o.ys[i];
+          const mx = new Date(o.y, o.mo, 0).getDate();
+          if (!o.mes && o.d > mx) {
+            o.d = mx;
+            const dc = c.parentNode.querySelector("[data-k=d]");
+            if (dc) wTo(dc, mx - 1, true);
+          }
+          val = o.mes
+            ? o.y + "-" + pad(o.mo)
+            : o.y + "-" + pad(o.mo) + "-" + pad(o.d);
+        }
+        const inp = document.getElementById(id);
+        if (inp && inp.value !== val) {
+          inp.value = val;
+          inp.dispatchEvent(new Event("change"));
+        }
+      };
+      const wInit = () =>
+        document.querySelectorAll(".wc:not([data-ok])").forEach((c) => {
+          if (!c.offsetParent) return;
+          c.dataset.ok = 1;
+          const on = c.querySelector(".on");
+          c.scrollTop = on ? +on.dataset.i * WR : 0;
+          let t;
+          c.addEventListener(
+            "scroll",
+            () => {
+              clearTimeout(t);
+              t = setTimeout(() => wSet(c), 130);
+            },
+            { passive: true },
+          );
+          c.addEventListener("click", (e) => {
+            const d = e.target.closest("[data-i]");
+            if (d) c.scrollTo({ top: +d.dataset.i * WR, behavior: "smooth" });
+          });
+        });
+      new MutationObserver(wInit).observe(document.documentElement, {
+        childList: true,
+        subtree: true,
+      });
+      document.addEventListener("toggle", wInit, true);
+
       document.addEventListener(
         "wheel",
         (e) => {
@@ -1220,8 +1770,15 @@
           m.innerHTML = `<div class="card hero"><div class=nm>Hola, ${esc(S.nombre)}</div></div>${B("resumen", "📊", "Resumen")}${B("mant", "🧪", "Mantenimiento")}${B("vmenu", "💰", "Ventas")}${EB}`;
           return;
         }
-        const e = await rpc("estado_actual", { p_token: S.token }),
-          ab = e.entrada_abierta;
+        let e = {};
+        try {
+          e = (await rpc("estado_actual", { p_token: S.token })) || {};
+        } catch (x) {}
+        const TU = LS.get("pisc_turno_" + S.id, null);
+        if (TU && (LASTC || OFF || Q.some((q) => /^marcar_/.test(q.fn))))
+          e = { entrada_abierta: TU.ab };
+        else LS.set("pisc_turno_" + S.id, { ab: e.entrada_abierta || null });
+        const ab = e.entrada_abierta;
         m.innerHTML = `<div class="card hero"><span class="pill ${ab ? "on" : ""}">${ab ? "● En turno" : "Fuera de turno"}</span><div id=ck class=big>00:00:00</div><div class=mu>${ab ? "Desde " + fd(ab) : "Toca para iniciar tu hora laboral"}</div><button class="xl ${ab ? "bad" : ""}" id=bt>${ab ? "Terminar jornada" : "Iniciar hora laboral"}</button></div>${B("horas", "⏱️", "Mis horas")}${B("mant", "🧪", "Mantenimiento")}${B("resumen", "📊", "Resumen")}${B("vmenu", "💰", "Ventas")}${EB}`;
         if (ab) {
           const t0 = new Date(ab),
@@ -1242,6 +1799,9 @@
           run(async () => {
             await rpc(ab ? "marcar_salida" : "marcar_entrada", {
               p_token: S.token,
+            });
+            LS.set("pisc_turno_" + S.id, {
+              ab: ab ? null : new Date().toISOString(),
             });
             toast(ab ? "Jornada terminada" : "Hora laboral iniciada");
             render();
@@ -1672,7 +2232,10 @@ ${pers()}${r.map((x) => `<div class=card><div class=row><b>${esc(x.tarea)}${x.le
         EVF = [],
         EVE = null,
         EVV = "prox",
-        EVL = [];
+        EVL = [],
+        EVM = 0,
+        EVD = null,
+        EVNF = "";
       const hoyD = () => {
           const n = new Date();
           return new Date(n.getFullYear(), n.getMonth(), n.getDate());
@@ -1751,6 +2314,46 @@ ${pers()}${r.map((x) => `<div class=card><div class=row><b>${esc(x.tarea)}${x.le
           return "";
         }
       };
+      const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+      const evMes = (k) => {
+          EVM += k;
+          EVD = null;
+          render();
+        },
+        evDia = (f) => {
+          EVD = EVD === f ? null : f;
+          render();
+        },
+        evNuevo = (f) => {
+          EVE = null;
+          EVNF = f;
+          render();
+          setTimeout(() => {
+            const d = $("#evf");
+            if (d) d.scrollIntoView({ behavior: "smooth" });
+          }, 80);
+        };
+      // Calendario del mes: rojo = reservado, verde = disponible
+      const evCal = (ms, evs, adm) => {
+        const y = ms.getFullYear(),
+          mo = ms.getMonth(),
+          n = new Date(y, mo + 1, 0).getDate(),
+          off = (ms.getDay() + 6) % 7,
+          hoy = dv(hoyD()),
+          by = {};
+        evs.forEach((e) => (by[e.fecha] = by[e.fecha] || []).push(e));
+        let c = "";
+        for (let i = 0; i < off; i++) c += "<span></span>";
+        for (let d = 1; d <= n; d++) {
+          const f = y + "-" + pad(mo + 1) + "-" + pad(d),
+            ev = by[f];
+          c += `<button type=button class="cd ${f < hoy ? "pas" : ev ? "res" : "lib"}${f === EVD ? " sel" : ""}${f === hoy ? " hoy" : ""}" onclick="evDia('${f}')">${d}${ev && ev.length > 1 ? `<i>${ev.length}</i>` : ""}</button>`;
+        }
+        const sd = (EVD && by[EVD]) || [];
+        return `<div class=card><div class=row><button class=g style="font-size:26px;padding:2px 14px" onclick="evMes(-1)">‹</button><b style="font-size:18px">${cap(ms.toLocaleDateString("es-CO", { month: "long", year: "numeric" }))}</b><button class=g style="font-size:26px;padding:2px 14px" onclick="evMes(1)">›</button></div>
+<div class=cal>${["L", "M", "M", "J", "V", "S", "D"].map((x) => `<em>${x}</em>`).join("")}${c}</div><div class=leg><span class="cd res"></span>Reservado <span class="cd lib" style="margin-left:8px"></span>Disponible <span class="cd pas" style="margin-left:8px;border-color:var(--bd)"></span>Ya pasó</div>
+${EVD ? `<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--bd)"><b>${cap(fLarga(EVD))}</b>${sd.length ? sd.map((e) => `<div class=mu style="margin-top:6px">🔴 <b style="color:var(--tx)">Reservado</b>${e.hora ? " · " + h12(e.hora) : ""} · ${esc(e.tipo)} · ${esc(e.cliente)}${e.personas ? ` (${e.personas} pers.)` : ""}</div>`).join("") : `<div class=mu style="margin-top:6px">🟢 <b style="color:#86efac">Disponible:</b> no hay eventos ese día.</div>`}${adm && EVD >= hoy ? `<button class=wide style="margin-top:10px" onclick="evNuevo('${EVD}')">➕ Reservar este día</button>` : ""}</div>` : '<p class=mu style="margin:10px 0 0">Toca un día para ver si está reservado.</p>'}</div>`;
+      };
       const evEd = (id) => {
         EVE = EVL.find((e) => e.id === id) || null;
         render();
@@ -1768,12 +2371,21 @@ ${pers()}${r.map((x) => `<div class=card><div class=row><b>${esc(x.tarea)}${x.le
           h = hoyD(),
           [d, hs] = EVV === "prox" ? [h, addD(h, 400)] : [addD(h, -120), h];
         let r;
+        const ms = new Date(h.getFullYear(), h.getMonth() + EVM, 1);
+        let rc;
         try {
-          r = await rpc("eventos_listar", {
-            p_token: S.token,
-            p_desde: dv(d),
-            p_hasta: dv(hs),
-          });
+          [r, rc] = await Promise.all([
+            rpc("eventos_listar", {
+              p_token: S.token,
+              p_desde: dv(d),
+              p_hasta: dv(hs),
+            }),
+            rpc("eventos_listar", {
+              p_token: S.token,
+              p_desde: dv(ms),
+              p_hasta: dv(new Date(ms.getFullYear(), ms.getMonth() + 1, 1)),
+            }),
+          ]);
         } catch (e) {
           m.innerHTML = `<div class=card><b>🎉 Eventos</b><p class=mu>${esc(e.message)}</p><p class=mu>Si es la primera vez, falta ejecutar en Supabase el archivo piscina_migracion_gastos_eventos.sql.</p></div>`;
           return;
@@ -1787,11 +2399,12 @@ ${pers()}${r.map((x) => `<div class=card><div class=row><b>${esc(x.tarea)}${x.le
           (e) => e.fecha >= dv(h) && e.fecha < dv(addD(h, 8)),
         );
         m.innerHTML = `<div class=nm style="margin:2px 0 10px">🎉 Eventos</div>
+${evCal(ms, rc.eventos, adm)}
 ${EVV === "prox" ? `<div class="card aviso"><b>📅 Próximos 7 días</b>${sem.map((e) => `<div class=mu style="margin-top:6px"><b style="color:#ffd166">${evDias(e.fecha)}</b> · ${evLinea(e)}</div>`).join("") || '<div class=mu style="margin-top:6px">No hay eventos esta semana.</div>'}</div>` : ""}
 ${
   adm
-    ? `<details class=card ${EVE ? "open" : ""}><summary>${EVE ? "✏️ Editar evento" : "➕ Nuevo evento"}</summary>
-<div class=row><label>Fecha<input id=ef type=date value="${e.fecha || ""}"></label><label>Hora<input id=eh type=time value="${esc(e.hora || "")}"></label></div>
+    ? `<details class=card id=evf ${EVE || EVNF ? "open" : ""}><summary>${EVE ? "✏️ Editar evento" : "➕ Nuevo evento"}</summary>
+<label>Fecha<input id=ef type=date value="${e.fecha || EVNF || dv(new Date())}"></label><label>Hora</label>${pick("eh", e.hora || "14:00")}
 <label>Tipo de evento<select id=et>${ETIPOS.map((t) => `<option${(e.tipo || "Cumpleaños") === t ? " selected" : ""}>${t}</option>`).join("")}</select></label>
 <label>Cliente o nombre del evento<input id=ec maxlength=80 value="${esc(e.cliente || "")}" placeholder="Familia Pérez, Colegio San José…"></label>
 <div class=row><label>Teléfono<input id=etl type=tel maxlength=30 value="${esc(e.telefono || "")}"></label><label>Personas<input id=ep type=number min=0 inputmode=numeric value="${e.personas ?? ""}"></label></div>
@@ -1800,7 +2413,7 @@ ${
 <label>Abono recibido<input id=ea type=number min=0 inputmode=numeric value="${e.abono ?? ""}"></label><div class=mu style="margin-top:6px">Forma de pago del abono</div><div class=chips style="margin-top:6px"><button type=button class="opt on" data-k=efectivo onclick="setM('efectivo')">💵 Efectivo</button><button type=button class=opt data-k=transferencia onclick="setM('transferencia')">📲 Transferencia</button></div><div id=vtr style="display:none"><label>Referencia o número de la transferencia<input id=vr maxlength=60 value="${esc(e.abono_referencia || "")}"></label><div class=mu style="margin-top:8px">Foto del comprobante${e.tiene_comprobante ? " (ya tiene una; toma otra solo si quieres cambiarla)" : ""}</div><div class=grid style="margin-top:6px"><label class=fbt>📷 Tomar foto<input id=vf type=file accept="image/*" capture=environment hidden></label><label class=fbt>🖼️ Galería<input id=vf2 type=file accept="image/*" hidden></label></div><div id=vp></div></div>
 <label>Notas (decoración, menú, horario…)<textarea id=en rows=2 maxlength=500>${esc(e.notas || "")}</textarea></label>
 <div class=row style="margin-top:8px"><b>Total</b><b class=nm id=etot style="margin:0">$ 0</b></div><div class=mu id=esal style="text-align:right"></div>
-<button class=xl id=eg>${EVE ? "Guardar cambios" : "Guardar evento"}</button>${EVE ? `<button class="g wide" onclick="EVE=null;render()">Cancelar</button>` : ""}</details>
+<button class=xl id=eg>${EVE ? "Guardar cambios" : "Guardar evento"}</button>${EVE ? `<button class="g wide" onclick="EVE=null;EVNF='';render()">Cancelar</button>` : ""}</details>
 <details class=card><summary>💲 Precios de eventos</summary><p class=mu style="margin:6px 0 0">Sábados, domingos y festivos usan la tarifa de fin de semana. Al elegir la fecha de un evento nuevo, la app pone estos precios (puedes cambiarlos en cada evento).</p>
 <div class=row><label>Alquiler entre semana<input id=pbs type=number min=0 inputmode=numeric value="${EVP?.base_semana ?? 0}"></label><label>Alquiler fin de semana<input id=pbf type=number min=0 inputmode=numeric value="${EVP?.base_finde ?? 0}"></label></div>
 <div class=row><label>Por persona entre semana<input id=pps type=number min=0 inputmode=numeric value="${EVP?.persona_semana ?? 0}"></label><label>Por persona fin de semana<input id=ppf type=number min=0 inputmode=numeric value="${EVP?.persona_finde ?? 0}"></label></div>
@@ -1865,7 +2478,8 @@ ${
           calc();
         };
         ["ep", "eb", "evp", "ea"].forEach((i) => ($("#" + i).oninput = calc));
-        calc();
+        if (EVE) calc();
+        else $("#ef").onchange();
         $("#eg").onclick = () =>
           run(async () => {
             if (!$("#ef").value) return toast("Elige la fecha del evento", 1);
@@ -1916,6 +2530,7 @@ ${
             }
             PHOTO = null;
             MET = "efectivo";
+            EVNF = "";
             toast("Evento guardado");
             EVE = null;
             render();
@@ -1962,7 +2577,7 @@ ${
           return;
         }
         const hoy = dv(new Date());
-        m.innerHTML = `<div class=nm style="margin:2px 0 10px">💸 Gastos</div><div class=card><b>➕ Anotar gasto</b><div class=row><label>Fecha<input id=gf type=date value="${hoy}" max="${hoy}"></label><label>Valor<input id=gv type=number min=0 inputmode=numeric></label></div><label>Tipo de gasto<select id=gc>${Object.entries(
+        m.innerHTML = `<div class=nm style="margin:2px 0 10px">💸 Gastos</div><div class=card><b>➕ Anotar gasto</b><label>Fecha<input id=gf type=date value="${hoy}" max="${hoy}"></label><label>Valor<input id=gv type=number min=0 inputmode=numeric></label><label>Tipo de gasto<select id=gc>${Object.entries(
           GCAT,
         )
           .map(([k, v]) => `<option value=${k}>${v}</option>`)
@@ -2053,10 +2668,7 @@ ${pers()}${
             } else {
               const p = PR.find((q) => String(q.id) === String(i.producto_id)),
                 va = i.variante || (p && p.variante),
-                n =
-                  (p && p.grupo ? p.grupo + " " : "") +
-                  (i.nombre || "") +
-                  (va ? " · " + va : ""),
+                n = (i.nombre || "") + (i.variante ? " · " + i.variante : ""),
                 g =
                   lic[n] ||
                   (lic[n] = {
@@ -2189,8 +2801,8 @@ ${pers()}${
           catL = [...new Set(I.Lc.map((r) => r.cat))];
         m.innerHTML = `<div class=nm style="margin:2px 0 10px">📄 Informes</div>
 <div class=seg><button class="${IRM === "dia" ? "on" : ""}" onclick="irSet('m','dia')">Del día</button><button class="${IRM === "mes" ? "on" : ""}" onclick="irSet('m','mes')">Del mes</button></div>
-<label>${IRM === "dia" ? "Día" : "Mes"}<input type=${IRM === "dia" ? "date" : "month"} value="${IRM === "dia" ? dv(d) : dv(d).slice(0, 7)}" max="${IRM === "dia" ? dv(new Date()) : dv(new Date()).slice(0, 7)}" onchange="irSet('d',this.value)"></label>
-<div class=card style="margin-top:12px"><b style="text-transform:capitalize">${esc(I.titulo.replace(/^Informe (del día |de )/, ""))}</b><div class=grid3 style="margin-top:10px"><div class=st><div class=lb>Ingresos</div><div class=nm>${money(I.tIng)}</div></div><div class=st><div class=lb>Egresos</div><div class=nm>${money(I.tEg)}</div></div><div class=st><div class=lb>Resultado</div><div class=nm style="color:${res < 0 ? "var(--bad)" : "var(--ok)"}">${money(res)}</div></div></div>
+<label>${IRM === "dia" ? "Día" : "Mes"}<input id=ird type=${IRM === "dia" ? "date" : "month"} value="${IRM === "dia" ? dv(d) : dv(d).slice(0, 7)}" max="${IRM === "dia" ? dv(new Date()) : dv(new Date()).slice(0, 7)}"></label>
+<div class=card style="margin-top:12px"><b>${esc(cap(I.titulo.replace(/^Informe (del día |de )/, "")))}</b><div class=grid3 style="margin-top:10px"><div class=st><div class=lb>Ingresos</div><div class=nm>${money(I.tIng)}</div></div><div class=st><div class=lb>Egresos</div><div class=nm>${money(I.tEg)}</div></div><div class=st><div class=lb>Resultado</div><div class=nm style="color:${res < 0 ? "var(--bad)" : "var(--ok)"}">${money(res)}</div></div></div>
 <button class=xl onclick="pdfInf()">📄 Descargar PDF</button></div>
 <div class=sec>Ingresos</div>
 <div class=card><b>🎟️ Manillas</b>${vtb(
@@ -2261,6 +2873,7 @@ ${
       )}<p class=mu style="margin:8px 0 0">Los eventos se muestran como referencia y no se suman a los ingresos.</p></div>`
     : ""
 }`;
+        $("#ird").onchange = () => irSet("d", $("#ird").value);
       }
       const loadJs = (u) =>
         new Promise((ok, no) => {
@@ -2556,10 +3169,11 @@ ${it.length ? `<div class=card><b>Cobrar la cuenta</b><div class=chips style="ma
               const t = MET === "transferencia",
                 ref = t ? $("#vr").value.trim() || null : null;
               if (t && !ref && !PHOTO) return toast(ERR.falta_comprobante, 1);
-              const its = await rpc("cuenta_cerrar", {
-                  p_token: S.token,
-                  p_cuenta: c.id,
-                }),
+              const its =
+                  (await rpc("cuenta_cerrar", {
+                    p_token: S.token,
+                    p_cuenta: c.id,
+                  })) || c.items,
                 A = [],
                 Bv = [];
               its.forEach((i) => {
@@ -2913,7 +3527,7 @@ ${["entrada", "cerveza", "licor", "michelada", "otro"]
             .join("") || "<tr><td class=mu>Sin horas en este periodo</td></tr>"
         }</table></div>
 <div class=card><b>Precios</b><label>Hora ordinaria, lunes a sábado (COP)<input id=pp type=number min=0 step=any inputmode=decimal value="${pr.precio_hora}"></label><label>Hora en domingos y festivos (COP)<input id=pf type=number min=0 step=any inputmode=decimal value="${pr.precio_hora_festivo}"></label><div class=mu style=margin-top:10px>Precio por actividad de mantenimiento</div>${pr.tareas.map((x) => `<label>${esc(x.nombre)}<input data-t="${x.id}" type=number min=0 step=any inputmode=decimal value="${x.precio}"></label>`).join("")}<button id=pgd>Guardar precios</button><p class=mu>Los cambios aplican a lo que registres desde ahora; lo anterior conserva el precio que tenía. Si dejas el precio festivo en 0, se cobra como hora ordinaria.</p></div>
-<div class=card><b>Festivos</b><p class=mu>Los domingos ya cuentan como festivo. Agrega aquí los festivos entre semana.</p>${pr.festivos.map((f) => `<div class=row><span>${new Date(f.fecha + "T12:00").toLocaleDateString("es-CO", { weekday: "short", day: "numeric", month: "short", year: "numeric" })} · ${esc(f.nombre)}</span><button class=g onclick="delFest('${f.fecha}')">🗑️</button></div>`).join("")}<div class=row><label>Fecha<input id=ff type=date></label><label>Nombre<input id=fn></label></div><button id=fg>Agregar festivo</button></div>`;
+<div class=card><b>Festivos</b><p class=mu>Los domingos ya cuentan como festivo. Agrega aquí los festivos entre semana.</p>${pr.festivos.map((f) => `<div class=row><span>${new Date(f.fecha + "T12:00").toLocaleDateString("es-CO", { weekday: "short", day: "numeric", month: "short", year: "numeric" })} · ${esc(f.nombre)}</span><button class=g onclick="delFest('${f.fecha}')">🗑️</button></div>`).join("")}<label>Fecha<input id=ff type=date value="${dv(new Date())}"></label><label>Nombre<input id=fn></label><button id=fg>Agregar festivo</button></div>`;
         $("#fg").onclick = () =>
           run(async () => {
             await rpc("admin_agregar_festivo", {
