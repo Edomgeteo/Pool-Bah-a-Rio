@@ -892,6 +892,45 @@
         display: inline-block;
         border-radius: 4px;
       }
+      .vt.dt.ad {
+        font-size: 14px;
+      }
+      .vt.dt.ad th:nth-child(2),
+      .vt.dt.ad td:nth-child(2),
+      .vt.dt.ad th:nth-child(3),
+      .vt.dt.ad td:nth-child(3) {
+        text-align: left;
+      }
+      .vt.dt.ad td:first-child {
+        white-space: nowrap;
+      }
+      .vt.dt.ad td:last-child {
+        white-space: nowrap;
+      }
+      .vv {
+        display: flex;
+        gap: 8px;
+        align-items: flex-start;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--bd);
+        font-size: 15px;
+      }
+      .vv:last-child {
+        border-bottom: 0;
+      }
+      .vh {
+        flex: none;
+        width: 74px;
+        white-space: nowrap;
+        color: var(--mu);
+        font-size: 13px;
+        padding-top: 2px;
+        font-variant-numeric: tabular-nums;
+      }
+      .vi {
+        flex: none;
+        font-size: 18px;
+      }
       .bdg {
         display: inline-block;
         font-size: 13px;
@@ -1425,6 +1464,7 @@
             horas,
             mant,
             vmenu,
+            vivo,
             ventas,
             cuentas,
             eventos,
@@ -1767,7 +1807,7 @@
         const NE = await evCuenta(),
           EB = `<button class=xl onclick="go('eventos')">🎉 Eventos${NE ? ` <span class=bdg>${NE} esta semana</span>` : ""}</button>`;
         if (adm) {
-          m.innerHTML = `<div class="card hero"><div class=nm>Hola, ${esc(S.nombre)}</div></div>${B("resumen", "📊", "Resumen")}${B("mant", "🧪", "Mantenimiento")}${B("vmenu", "💰", "Ventas")}${EB}`;
+          m.innerHTML = `<div class="card hero"><div class=nm>Hola, ${esc(S.nombre)}</div></div>${B("vivo", "📋", "Actividad del día")}${B("resumen", "📊", "Resumen")}${B("mant", "🧪", "Mantenimiento")}${B("vmenu", "💰", "Ventas")}${EB}`;
           return;
         }
         let e = {};
@@ -3079,13 +3119,154 @@ ${
           toast("PDF descargado");
         });
 
+      // ================= ACTIVIDAD DEL DÍA (administrador) =================
+      // Lo que registran los colaboradores, organizado en tablas. Se actualiza solo cada 30 segundos.
+      let VDIA = "",
+        VTR = "";
+      const vSet = (k, v) => {
+        if (k === "d") VDIA = v;
+        else VTR = VTR === v ? "" : v;
+        render();
+      };
+      async function vivo(m) {
+        if (S.rol !== "admin") {
+          m.innerHTML =
+            "<p class=mu>Solo el administrador puede ver la actividad del día.</p>";
+          return;
+        }
+        const hoy = dv(hoyD()),
+          d = VDIA ? new Date(VDIA + "T00:00") : hoyD(),
+          h = addD(d, 1),
+          R = {
+            p_token: S.token,
+            p_desde: d.toISOString(),
+            p_hasta: h.toISOString(),
+          },
+          dk = dv(d),
+          inR = (t) => t && new Date(t) >= d && new Date(t) < h;
+        const [v0, hs0, mt0, cu0, pr] = await Promise.all([
+          rpc("ventas_listar", R),
+          rpc("horas_listar", R),
+          rpc("mantenimiento_listar", R),
+          rpc("cuentas_listar", { p_token: S.token }).catch(() => []),
+          PR.length
+            ? PR
+            : rpc("productos_listar", { p_token: S.token }).catch(() => []),
+        ]);
+        PR = pr || PR;
+        v0.forEach((x) =>
+          x.items.forEach((i) => {
+            if (!i.manilla && /^beb[eé]/i.test(i.nombre || ""))
+              i.manilla = "bebe";
+          }),
+        );
+        const per0 = [
+            ...new Set(
+              [
+                ...v0.map((x) => x.trabajador),
+                ...hs0.map((x) => x.trabajador),
+                ...mt0.map((x) => x.trabajador),
+              ].filter(Boolean),
+            ),
+          ].sort(),
+          F = (x) => !VTR || x === VTR;
+        const vs = v0
+            .filter((x) => F(x.trabajador))
+            .sort((a, b) => new Date(b.creada_en) - new Date(a.creada_en)),
+          man = vs.filter((x) => x.items.some((i) => i.manilla)),
+          lic = vs.filter((x) => !x.items.some((i) => i.manilla));
+        const hs = hs0
+            .filter((x) => F(x.trabajador))
+            .sort((a, b) => new Date(a.entrada) - new Date(b.entrada)),
+          mt = mt0
+            .filter((x) => F(x.trabajador))
+            .sort(
+              (a, b) => new Date(b.realizado_en) - new Date(a.realizado_en),
+            ),
+          cu = (cu0 || []).filter((c) => !VTR || c.abierta_por === VTR);
+        const tot = sum(vs, "total"),
+          ef = sum(
+            vs.filter((x) => x.metodo === "efectivo"),
+            "total",
+          ),
+          nm = man.reduce(
+            (s, x) =>
+              s +
+              x.items.reduce((a, i) => a + (i.manilla ? +i.cantidad : 0), 0),
+            0,
+          );
+        const pago = (x) =>
+          `${money(x.total)} ${x.metodo === "efectivo" ? "💵" : "📲"}${x.tiene_comprobante ? ` <button class=g style="padding:0 2px" onclick="verImg('${x.id}')">🧾</button>` : ""}`;
+        const T = (t, cab, filas, pie) =>
+          filas.length
+            ? `<div class=card><b>${t}</b><table class="vt dt ad"><thead><tr>${cab.map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${filas.join("")}</tbody>${pie ? `<tfoot><tr>${pie.map((c) => `<td><b>${c}</b></td>`).join("")}</tr></tfoot>` : ""}</table></div>`
+            : "";
+        const nada = !vs.length && !hs.length && !mt.length && !cu.length;
+        m.innerHTML = `<div class=row style="margin:2px 0 6px"><div class=nm style="margin:0">📋 Actividad del día</div><button class=g onclick="render()">↻</button></div>
+<label>Día<input type=date value="${dk}" max="${hoy}" onchange="vSet('d',this.value)"></label>
+<div class=mu style="margin:2px 0 10px">${dk === hoy ? "Se actualiza sola cada 30 segundos" : "Mostrando otro día"} · ${new Date().toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" })}</div>
+<div class=grid3><div class=st><div class=lb>Ventas</div><div class=nm>${money(tot)}</div></div><div class=st><div class=lb>Efectivo</div><div class=nm>${money(ef)}</div></div><div class=st><div class=lb>Transfer.</div><div class=nm>${money(tot - ef)}</div></div></div>
+${per0.length > 1 ? `<div class=chips style="margin:12px 0 2px"><button type=button class="opt ${VTR ? "" : "on"}" onclick="VTR='';render()">Todos</button>${per0.map((n) => `<button type=button class="opt ${VTR === n ? "on" : ""}" onclick="vSet('w',this.dataset.n)" data-n="${esc(n)}">${esc(n)}</button>`).join("")}</div>` : ""}
+${T(
+  "👥 Turnos",
+  ["Colaborador", "Entrada", "Salida", "Horas"],
+  hs.map(
+    (x) =>
+      `<tr><td>${esc(x.trabajador)}${x.origen === "manual" ? "<div class=mu>a mano</div>" : ""}</td><td>${inR(x.entrada) ? hm(x.entrada) : fd(x.entrada)}</td><td>${x.salida ? hm(x.salida) : '<b style="color:var(--ok)">En turno</b>'}</td><td>${x.salida ? fh(x.horas) : "—"}</td></tr>`,
+  ),
+)}
+${T(
+  `🎟️ Manillas · ${nm}`,
+  ["Hora", "Quién", "Manillas", "Total"],
+  man.map(
+    (x) =>
+      `<tr><td>${hm(x.creada_en)}</td><td>${esc(x.trabajador)}</td><td>${x.items
+        .filter((i) => i.manilla)
+        .map((i) => `${mdot[i.manilla]}${i.cantidad}`)
+        .join(" ")}</td><td>${pago(x)}</td></tr>`,
+  ),
+  ["", "", "Total", money(sum(man, "total"))],
+)}
+${T(
+  "🍺 Licores",
+  ["Hora", "Quién", "Productos", "Total"],
+  lic.map(
+    (x) =>
+      `<tr><td>${hm(x.creada_en)}</td><td>${esc(x.trabajador)}</td><td>${x.items.map((i) => `${esc(i.nombre)} ×${i.cantidad}`).join("<br>")}</td><td>${pago(x)}</td></tr>`,
+  ),
+  ["", "", "Total", money(sum(lic, "total"))],
+)}
+${T(
+  "🧾 Cuentas abiertas",
+  ["Cuenta", "Abrió", "Productos", "Debe"],
+  cu.map(
+    (c) =>
+      `<tr><td>${esc(c.nombre)}</td><td>${esc(c.abierta_por || "—")}</td><td>${c.items.reduce((s, i) => s + i.cantidad, 0)}</td><td>${money(c.total)}</td></tr>`,
+  ),
+  cu.length > 1 ? ["", "", "Total", money(sum(cu, "total"))] : null,
+)}
+${T(
+  "🧪 Mantenimiento",
+  ["Hora", "Quién", "Tarea", "Lectura"],
+  mt.map(
+    (x) =>
+      `<tr><td>${hm(x.realizado_en)}</td><td>${esc(x.trabajador)}</td><td>${esc(x.tarea)}</td><td>${x.lectura != null ? esc(x.lectura) + " " + esc(x.unidad || "") : "—"}</td></tr>`,
+  ),
+)}
+${nada ? `<p class=mu style="margin-top:14px">${VTR ? esc(VTR) + " no tiene registros este día." : "Todavía no hay registros este día."}</p>` : ""}
+<p class=mu style="font-size:12px">💵 efectivo · 📲 transferencia · 🧾 ver comprobante. Lo registrado sin internet aparece con su hora real cuando el celular vuelve a tener conexión.</p>`;
+        if (dk === hoy)
+          tick = setInterval(() => {
+            if (tab === "vivo" && !document.hidden) show();
+          }, 30000);
+      }
       // ---- Menú de Ventas: Ingresos, Licores, Cuentas abiertas y Administración ----
       function vmenu(m) {
         const adm = S.rol === "admin",
           X = (f, i, t, d) =>
             `<button class="xl b2" onclick="${f}">${i} ${t}<small>${d}</small></button>`;
         m.innerHTML = `<div class=nm style="margin:2px 0 6px">💰 Ventas</div>${X("irV('manillas')", "🎟️", "Ingresos", "Manillas")}${X("irV('bebidas')", "🍺", "Licores", "Cervezas, licores y micheladas")}${X("go('cuentas')", "🧾", "Cuentas abiertas", "Mesas y clientes que pagan al final")}
-${adm ? `<div class=nm style="margin:26px 0 6px">🗂️ Administración</div>${X("go('gastos')", "💸", "Gastos", "Cloro, insumos, compras y servicios")}${X("go('informes')", "📄", "Informes", "Del día o del mes, con PDF")}` : ""}`;
+${adm ? `<div class=nm style="margin:26px 0 6px">🗂️ Administración</div>${X("go('vivo')", "📋", "Actividad del día", "Lo que registran los colaboradores, al momento")}${X("go('gastos')", "💸", "Gastos", "Cloro, insumos, compras y servicios")}${X("go('informes')", "📄", "Informes", "Del día o del mes, con PDF")}` : ""}`;
       }
       // ---- Cuentas abiertas: mesas o clientes que pagan al final ----
       const cname = (i) => {
