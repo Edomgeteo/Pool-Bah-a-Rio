@@ -1979,11 +1979,8 @@
         const sub = (on, f, t, b) =>
           `<button class="${on ? "on" : ""}" onclick="${f}">${t}${b ? ` <span class=bd style="margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:#ff9f43;color:#2a1400;font-size:11px;font-weight:800;display:grid;place-items:center">${b}</span>` : ""}</button>`;
         return `<aside class=sb onclick="event.stopPropagation()"><div class=sbh><img src="icon-192.png" alt=""><div><b>Pool Bahía</b><br><small>${adm ? "Administración" : "Equipo de trabajo"}</small></div><button class=sbx onclick="menu()" aria-label="Cerrar">‹</button></div>
-${sbI("inicio", "🏠", "Inicio")}${adm ? sbI("vivo", "📋", "Actividad del día") : sbI("horas", "⏱️", "Mis horas")}${sbI("resumen", "📊", "Resumen")}${sbI("mant", "🧪", "Mantenimiento")}
-<div class="sbg${vOn ? " open" : ""}"><button class="sbi${vOn ? " on" : ""}" onclick="this.parentNode.classList.toggle('open')"><span>💰</span><span class=t>Ventas</span>${ncu ? `<span class=bd>${ncu}</span>` : ""}<span class=ch>⌄</span></button>
-<div class=sbs>${sub(tab === "ventas" && VT === "manillas", "menu();irV('manillas')", "🎟️ Ingresos")}${sub(tab === "ventas" && VT === "bebidas", "menu();irV('bebidas')", "🍺 Licores")}${sub(tab === "cuentas", "ir('cuentas')", "🧾 Cuentas abiertas", ncu)}</div></div>
-${sbI("eventos", "🎉", "Eventos", NEV || "")}
-${adm ? `<div class=sbl>Administración</div>${sbI("gastos", "💸", "Gastos")}${sbI("informes", "📄", "Informes")}${sbI("equipo", "👥", "Colaboradores")}${sbI("costos", "💲", "Costos y precios")}${sbI("productos", "🏷️", "Productos y precios")}` : ""}
+${adm ? `<div class=sbl>Administración</div>${sbI("gastos", "💸", "Gastos")}${sbI("informes", "📄", "Informes")}${sbI("equipo", "👥", "Colaboradores")}${sbI("costos", "💲", "Tarifa de horas y servicios")}${sbI("productos", "🏷️", "Productos y precios")}` : ""}
+<div class=sbl>Mi cuenta</div>${sbI("perfil", "🔑", "Cambiar mi PIN")}
 <div class=sbc><div class=rg style="--p:${OFF ? "35%" : k ? "60%" : "100%"}"><i>${OFF ? "📴" : k ? "⏳" : "✅"}</i></div><div style="flex:1;line-height:1.25"><b>${OFF ? "Sin conexión" : k ? "Enviando registros" : "Todo al día"}</b><div class=mu style="font-size:13px">${OFF ? (k ? k + " guardados en el celular" : "Puedes seguir registrando") : k ? k + " por enviar" : "Conectado"}</div></div></div>
 <div class=sbu><div class=av>${esc(S.nombre[0])}</div><div><b>${esc(S.nombre)}</b><div class=mu style="font-size:13px">${adm ? "Administrador" : "Trabajador"}</div></div><button onclick="ir('perfil')" title="Cambiar mi PIN">🔑</button><button onclick="menu();out()">Salir</button></div></aside>`;
       };
@@ -4241,29 +4238,9 @@ ${["entrada", "cerveza", "licor", "michelada", "otro"]
           });
       }
       async function costos(m) {
-        const [pr, h, r] = await Promise.all([
-            rpc("precios_obtener", { p_token: S.token }),
-            rpc("horas_listar", { p_token: S.token, ...range(per) }),
-            rpc("mantenimiento_listar", { p_token: S.token, ...range(per) }),
-          ]),
-          ch = sum(h, "costo"),
-          cm = sum(r, "precio"),
-          g = {};
-        h.forEach((x) => {
-          const o = g[x.trabajador] || (g[x.trabajador] = { h: 0, c: 0 });
-          o.h += +x.horas || 0;
-          o.c += +x.costo || 0;
-        });
-        m.innerHTML = `${pers()}<div class=grid3><div class=st><div class=lb>Mano de obra</div><div class=nm>${money(ch)}</div></div><div class=st><div class=lb>Mantenim.</div><div class=nm>${money(cm)}</div></div><div class=st><div class=lb>Total</div><div class=nm>${money(ch + cm)}</div></div></div>
-<div class=card><b>Costo por persona</b><table>${
-          Object.entries(g)
-            .map(
-              ([n, o]) =>
-                `<tr><td>${esc(n)}</td><td>${fh(o.h)}</td><td><b>${money(o.c)}</b></td></tr>`,
-            )
-            .join("") || "<tr><td class=mu>Sin horas en este periodo</td></tr>"
-        }</table></div>
-<div class=card><b>Precios</b><label>Hora ordinaria, lunes a sábado (COP)<input id=pp type=number min=0 step=any inputmode=decimal value="${pr.precio_hora}"></label><label>Hora en domingos y festivos (COP)<input id=pf type=number min=0 step=any inputmode=decimal value="${pr.precio_hora_festivo}"></label><div class=mu style=margin-top:10px>Precio por actividad de mantenimiento</div>${pr.tareas.map((x) => `<label>${esc(x.nombre)}<input data-t="${x.id}" type=number min=0 step=any inputmode=decimal value="${x.precio}"></label>`).join("")}<button id=pgd>Guardar precios</button><p class=mu>Los cambios aplican a lo que registres desde ahora; lo anterior conserva el precio que tenía. Si dejas el precio festivo en 0, se cobra como hora ordinaria.</p></div>
+        const pr = await rpc("precios_obtener", { p_token: S.token });
+        m.innerHTML = `<div class=nm style="margin:2px 0 10px">💲 Tarifa de horas y servicios</div>
+<div class=card><b>⏱️ Tarifa por hora</b><label>Hora ordinaria, lunes a sábado (COP)<input id=pp type=number min=0 step=any inputmode=decimal value="${pr.precio_hora}"></label><label>Hora en domingos y festivos (COP)<input id=pf type=number min=0 step=any inputmode=decimal value="${pr.precio_hora_festivo}"></label><div style="margin-top:14px"><b>🧪 Tarifa por servicio de mantenimiento</b></div>${pr.tareas.map((x) => `<label>${esc(x.nombre)}<input data-t="${x.id}" type=number min=0 step=any inputmode=decimal value="${x.precio}"></label>`).join("")}<button id=pgd class=xl>Guardar tarifas</button><p class=mu>Los cambios aplican a lo que registres desde ahora; lo anterior conserva el precio que tenía. Si dejas el precio festivo en 0, se cobra como hora ordinaria.</p></div>
 <div class=card><b>Festivos</b><p class=mu>Los domingos ya cuentan como festivo. Agrega aquí los festivos entre semana.</p>${pr.festivos.map((f) => `<div class=row><span>${new Date(f.fecha + "T12:00").toLocaleDateString("es-CO", { weekday: "short", day: "numeric", month: "short", year: "numeric" })} · ${esc(f.nombre)}</span><button class=g onclick="delFest('${f.fecha}')">🗑️</button></div>`).join("")}<label>Fecha<input id=ff type=date value="${dv(new Date())}"></label><label>Nombre<input id=fn></label><button id=fg>Agregar festivo</button></div>`;
         $("#fg").onclick = () =>
           run(async () => {
@@ -4285,7 +4262,7 @@ ${["entrada", "cerveza", "licor", "michelada", "otro"]
                 (i) => ({ id: +i.dataset.t, precio: +i.value || 0 }),
               ),
             });
-            toast("Precios guardados");
+            toast("Tarifas guardadas");
             render();
           });
       }
