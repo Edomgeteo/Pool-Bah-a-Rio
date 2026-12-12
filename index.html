@@ -1527,6 +1527,24 @@
           transition: none !important;
         }
       }
+
+      /* Menú lateral: sale por la derecha */
+      .sb {
+        left: auto;
+        right: 0;
+        border-right: 0;
+        border-left: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 28px 0 0 28px;
+        box-shadow:
+          inset 1px 0 0 rgba(255, 255, 255, 0.08),
+          -20px 0 60px rgba(0, 0, 0, 0.5);
+        animation: sbinr 0.38s cubic-bezier(0.2, 0.9, 0.25, 1);
+      }
+      @keyframes sbinr {
+        from {
+          transform: translateX(104%);
+        }
+      }
     </style>
   </head>
   <body>
@@ -1978,7 +1996,7 @@
           k = Q.length;
         const sub = (on, f, t, b) =>
           `<button class="${on ? "on" : ""}" onclick="${f}">${t}${b ? ` <span class=bd style="margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:#ff9f43;color:#2a1400;font-size:11px;font-weight:800;display:grid;place-items:center">${b}</span>` : ""}</button>`;
-        return `<aside class=sb onclick="event.stopPropagation()"><div class=sbh><img src="icon-192.png" alt=""><div><b>Pool Bahía</b><br><small>${adm ? "Administración" : "Equipo de trabajo"}</small></div><button class=sbx onclick="menu()" aria-label="Cerrar">‹</button></div>
+        return `<aside class=sb onclick="event.stopPropagation()"><div class=sbh><img src="icon-192.png" alt=""><div><b>Pool Bahía</b><br><small>${adm ? "Administración" : "Equipo de trabajo"}</small></div><button class=sbx onclick="menu()" aria-label="Cerrar">›</button></div>
 ${adm ? `<div class=sbl>Administración</div>${sbI("gastos", "💸", "Gastos")}${sbI("informes", "📄", "Informes")}${sbI("equipo", "👥", "Colaboradores")}${sbI("costos", "💲", "Tarifa de horas y servicios")}${sbI("productos", "🏷️", "Productos y precios")}` : ""}
 <div class=sbl>Mi cuenta</div>${sbI("perfil", "🔑", "Cambiar mi PIN")}
 <div class=sbc><div class=rg style="--p:${OFF ? "35%" : k ? "60%" : "100%"}"><i>${OFF ? "📴" : k ? "⏳" : "✅"}</i></div><div style="flex:1;line-height:1.25"><b>${OFF ? "Sin conexión" : k ? "Enviando registros" : "Todo al día"}</b><div class=mu style="font-size:13px">${OFF ? (k ? k + " guardados en el celular" : "Puedes seguir registrando") : k ? k + " por enviar" : "Conectado"}</div></div></div>
