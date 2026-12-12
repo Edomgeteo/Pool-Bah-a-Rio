@@ -1433,6 +1433,100 @@
         border-radius: 999px;
         background: rgba(255, 255, 255, 0.14);
       }
+
+      /* ===== Rendimiento en celulares: mismo aspecto, sin desenfoque en vivo ===== */
+      body {
+        background: #040917;
+      }
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        background:
+          radial-gradient(
+            700px 520px at 15% -8%,
+            rgba(64, 118, 255, 0.55),
+            transparent 70%
+          ),
+          radial-gradient(
+            620px 520px at 105% 35%,
+            rgba(22, 148, 230, 0.28),
+            transparent 70%
+          ),
+          radial-gradient(
+            800px 600px at 50% 120%,
+            rgba(46, 76, 190, 0.35),
+            transparent 70%
+          ),
+          linear-gradient(180deg, #0a1840, #040917 75%);
+        transform: translateZ(0);
+      }
+      .card,
+      .st,
+      .tile,
+      .nv,
+      nav,
+      header,
+      .sb,
+      #kp > div,
+      #mn {
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+      }
+      .card,
+      .st,
+      .tile {
+        background: linear-gradient(
+          160deg,
+          rgba(40, 64, 140, 0.55),
+          rgba(14, 26, 66, 0.72)
+        );
+        box-shadow:
+          var(--hi),
+          0 6px 16px rgba(0, 0, 0, 0.28);
+      }
+      .hero {
+        background: linear-gradient(
+          160deg,
+          rgba(70, 112, 240, 0.5),
+          rgba(24, 44, 120, 0.6)
+        );
+      }
+      .nv {
+        background: linear-gradient(
+          160deg,
+          rgba(40, 64, 140, 0.6),
+          rgba(14, 26, 66, 0.78)
+        ) !important;
+        box-shadow:
+          var(--hi),
+          0 6px 16px rgba(0, 0, 0, 0.28);
+      }
+      header {
+        background: rgba(6, 14, 40, 0.92);
+      }
+      nav {
+        background: rgba(10, 20, 52, 0.94);
+      }
+      .sb {
+        background: linear-gradient(175deg, #3557c9, #1b3290 40%, #0a1436);
+      }
+      #mn {
+        background: rgba(2, 6, 20, 0.6);
+      }
+      #kp > div {
+        background: linear-gradient(180deg, #1c3078, #08102c);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
     </style>
   </head>
   <body>
